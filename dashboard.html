@@ -7,7 +7,7 @@
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      max-width: 900px;
+      max-width: 980px;
       margin: 40px auto;
       padding: 0 20px;
       background: #f8f9fa;
@@ -31,7 +31,7 @@
     }
     .row-form {
       display: grid;
-      grid-template-columns: 1fr 2fr auto;
+      grid-template-columns: 1.1fr 2fr auto;
       gap: 12px;
       align-items: end;
       margin-top: 16px;
@@ -39,6 +39,31 @@
     .row-form input {
       margin: 6px 0 0;
     }
+    .id-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .link-btn {
+      background: none;
+      border: none;
+      color: #0d6efd;
+      padding: 0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .link-btn:hover { text-decoration: underline; opacity: 1; }
+    .preview-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: #f1f3f5;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      color: #495057;
+      word-break: break-all;
+    }
+    .preview-box strong { color: #212529; }
     button {
       padding: 10px 16px;
       background: #0d6efd;
@@ -64,8 +89,11 @@
       padding: 12px;
       border-bottom: 1px solid #eee;
       word-break: break-word;
+      font-size: 0.92rem;
     }
     th { background: #f1f3f5; }
+    td a { color: #0d6efd; text-decoration: none; }
+    td a:hover { text-decoration: underline; }
     .header {
       display: flex;
       justify-content: space-between;
@@ -74,8 +102,7 @@
     .hidden { display: none; }
     .error { color: #dc3545; font-size: 0.9rem; margin-top: 8px; }
     .hint { font-size: 0.88rem; color: #6c757d; margin: 4px 0 0; }
-    code { background: #f1f3f5; padding: 2px 6px; border-radius: 4px; }
-    @media (max-width: 680px) {
+    @media (max-width: 720px) {
       .row-form { grid-template-columns: 1fr; }
     }
   </style>
@@ -101,14 +128,17 @@
       <div class="header">
         <div>
           <h2 style="margin: 0;">QR Destination Links</h2>
-          <p class="hint">Add or update where each static QR ID redirects.</p>
+          <p class="hint">Enter a QR ID and destination URL—your full QR URL is generated automatically.</p>
         </div>
         <button id="logout-btn" class="secondary">Sign Out</button>
       </div>
 
       <form id="link-form" class="row-form">
         <div>
-          <label for="qr-id">QR ID</label>
+          <div class="id-label-row">
+            <label for="qr-id">QR ID</label>
+            <button type="button" id="auto-id-btn" class="link-btn">Auto ID</button>
+          </div>
           <input type="text" id="qr-id" required placeholder="e.g. menu" pattern="[a-zA-Z0-9_-]+" title="Letters, numbers, hyphens, or underscores only">
         </div>
         <div>
@@ -117,18 +147,23 @@
         </div>
         <button type="submit">Save Link</button>
       </form>
+
+      <div class="preview-box">
+        Generated QR URL: <strong id="qr-url-preview"></strong>
+      </div>
       <div id="link-error" class="error"></div>
 
       <table>
         <thead>
           <tr>
             <th>QR ID</th>
+            <th>Generated QR URL</th>
             <th>Destination URL</th>
             <th>Actions</th>
           </tr>
         </thead>
         <tbody id="links-body">
-          <tr><td colspan="3">Loading links...</td></tr>
+          <tr><td colspan="4">Loading links...</td></tr>
         </tbody>
       </table>
     </div>
@@ -182,12 +217,37 @@
     const linkError = document.getElementById("link-error");
     const qrIdInput = document.getElementById("qr-id");
     const qrUrlInput = document.getElementById("qr-url");
+    const qrUrlPreview = document.getElementById("qr-url-preview");
+    const autoIdBtn = document.getElementById("auto-id-btn");
     const linksBody = document.getElementById("links-body");
     const statsBody = document.getElementById("stats-body");
 
-    // Automatically resolves your redirect base URL on GitHub Pages or custom domain
+    // Automatically detects your redirect base URL on GitHub Pages or custom domain
     const cleanPath = window.location.pathname.replace(/\/dashboard(\.html)?$/, "/");
     const baseRedirectUrl = `${window.location.origin}${cleanPath}`;
+
+    function buildQrUrl(id) {
+      const cleanId = (id || "").trim();
+      return cleanId
+        ? `${baseRedirectUrl}?id=${encodeURIComponent(cleanId)}`
+        : `${baseRedirectUrl}?id=<your-id>`;
+    }
+
+    function updateUrlPreview() {
+      qrUrlPreview.textContent = buildQrUrl(qrIdInput.value);
+    }
+
+    // Initialize live preview and update as user types
+    updateUrlPreview();
+    qrIdInput.addEventListener("input", updateUrlPreview);
+
+    // Optional helper to generate a random 6-character ID
+    autoIdBtn.addEventListener("click", () => {
+      const randomId = Math.random().toString(36).substring(2, 8);
+      qrIdInput.value = randomId;
+      updateUrlPreview();
+      qrUrlInput.focus();
+    });
 
     let unsubLinks = null;
     let unsubScans = null;
@@ -241,6 +301,7 @@
 
         qrIdInput.value = "";
         qrUrlInput.value = "";
+        updateUrlPreview();
       } catch (err) {
         linkError.textContent = err.message;
       }
@@ -249,49 +310,59 @@
     function listenToLinks() {
       unsubLinks = onSnapshot(collection(db, "qr_links"), (snapshot) => {
         if (snapshot.empty) {
-          linksBody.innerHTML = '<tr><td colspan="3">No destination links saved yet. Add one above.</td></tr>';
+          linksBody.innerHTML = '<tr><td colspan="4">No destination links saved yet. Add one above.</td></tr>';
           return;
         }
 
         linksBody.innerHTML = "";
         snapshot.forEach((docSnap) => {
           const data = docSnap.data();
+          const fullQrUrl = buildQrUrl(docSnap.id);
           const row = document.createElement("tr");
 
+          // 1. QR ID
           const idCell = document.createElement("td");
           const strong = document.createElement("strong");
           strong.textContent = docSnap.id;
           idCell.appendChild(strong);
 
+          // 2. Generated QR URL (clickable link)
+          const generatedCell = document.createElement("td");
+          const qrAnchor = document.createElement("a");
+          qrAnchor.href = fullQrUrl;
+          qrAnchor.target = "_blank";
+          qrAnchor.rel = "noopener noreferrer";
+          qrAnchor.textContent = fullQrUrl;
+          generatedCell.appendChild(qrAnchor);
+
+          // 3. Destination URL
           const urlCell = document.createElement("td");
           urlCell.textContent = data.url || "";
 
+          // 4. Actions
           const actionCell = document.createElement("td");
           const actionsDiv = document.createElement("div");
           actionsDiv.className = "actions";
 
-          // Copy static QR URL button
           const copyBtn = document.createElement("button");
           copyBtn.className = "small";
           copyBtn.textContent = "Copy QR URL";
           copyBtn.addEventListener("click", async () => {
-            const fullQrUrl = `${baseRedirectUrl}?id=${encodeURIComponent(docSnap.id)}`;
             await navigator.clipboard.writeText(fullQrUrl);
             copyBtn.textContent = "Copied!";
             setTimeout(() => (copyBtn.textContent = "Copy QR URL"), 1500);
           });
 
-          // Edit button (loads ID & URL into the form)
           const editBtn = document.createElement("button");
           editBtn.className = "small secondary";
           editBtn.textContent = "Edit";
           editBtn.addEventListener("click", () => {
             qrIdInput.value = docSnap.id;
             qrUrlInput.value = data.url || "";
+            updateUrlPreview();
             qrUrlInput.focus();
           });
 
-          // Delete button
           const delBtn = document.createElement("button");
           delBtn.className = "small danger";
           delBtn.textContent = "Delete";
@@ -304,7 +375,7 @@
           actionsDiv.append(copyBtn, editBtn, delBtn);
           actionCell.appendChild(actionsDiv);
 
-          row.append(idCell, urlCell, actionCell);
+          row.append(idCell, generatedCell, urlCell, actionCell);
           linksBody.appendChild(row);
         });
       });
