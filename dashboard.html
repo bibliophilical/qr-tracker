@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QR Manager & Analytics</title>
+  <!-- Common CDN for local client-side QR code generation -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -55,15 +57,29 @@
     }
     .link-btn:hover { text-decoration: underline; opacity: 1; }
     .preview-box {
-      margin-top: 12px;
-      padding: 10px 14px;
+      margin-top: 14px;
+      padding: 12px 14px;
       background: #f1f3f5;
       border-radius: 6px;
       font-size: 0.88rem;
       color: #495057;
       word-break: break-all;
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
     .preview-box strong { color: #212529; }
+    .qr-thumb {
+      width: 76px;
+      height: 76px;
+      background: #fff;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      padding: 4px;
+      box-sizing: border-box;
+      display: block;
+      flex-shrink: 0;
+    }
     button {
       padding: 10px 16px;
       background: #0d6efd;
@@ -76,6 +92,7 @@
     }
     button:hover { opacity: 0.92; }
     button.secondary { background: #6c757d; }
+    button.success { background: #198754; }
     button.small { padding: 6px 10px; font-size: 0.82rem; }
     button.danger { background: #dc3545; }
     .actions { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -90,10 +107,9 @@
       border-bottom: 1px solid #eee;
       word-break: break-word;
       font-size: 0.92rem;
+      vertical-align: middle;
     }
     th { background: #f1f3f5; }
-    td a { color: #0d6efd; text-decoration: none; }
-    td a:hover { text-decoration: underline; }
     .header {
       display: flex;
       justify-content: space-between;
@@ -128,7 +144,7 @@
       <div class="header">
         <div>
           <h2 style="margin: 0;">QR Destination Links</h2>
-          <p class="hint">Enter a QR ID and destination URL—your full QR URL is generated automatically.</p>
+          <p class="hint">Enter a QR ID and destination URL—your static QR code is generated automatically.</p>
         </div>
         <button id="logout-btn" class="secondary">Sign Out</button>
       </div>
@@ -149,15 +165,18 @@
       </form>
 
       <div class="preview-box">
-        Generated QR URL: <strong id="qr-url-preview"></strong>
+        <img id="qr-img-preview" class="qr-thumb hidden" alt="Live QR Preview">
+        <div>
+          Live QR Preview: <strong id="qr-url-preview"></strong>
+        </div>
       </div>
       <div id="link-error" class="error"></div>
 
       <table>
         <thead>
           <tr>
+            <th style="width: 96px;">QR Code</th>
             <th>QR ID</th>
-            <th>Generated QR URL</th>
             <th>Destination URL</th>
             <th>Actions</th>
           </tr>
@@ -195,14 +214,13 @@
       getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-    // Replace with your Firebase project's config
     const firebaseConfig = {
       apiKey: "AIzaSyDeSJtnJaf-FBGa6VojjX0KbITThsdA0xk",
-    authDomain: "qr-tracking-90b2d.firebaseapp.com",
-    projectId: "qr-tracking-90b2d",
-    storageBucket: "qr-tracking-90b2d.firebasestorage.app",
-    messagingSenderId: "93724405762",
-    appId: "1:93724405762:web:64af587c972f01d6fdf71b"
+      authDomain: "qr-tracking-90b2d.firebaseapp.com",
+      projectId: "qr-tracking-90b2d",
+      storageBucket: "qr-tracking-90b2d.firebasestorage.app",
+      messagingSenderId: "93724405762",
+      appId: "1:93724405762:web:64af587c972f01d6fdf71b"
     };
 
     const app = initializeApp(firebaseConfig);
@@ -218,6 +236,7 @@
     const qrIdInput = document.getElementById("qr-id");
     const qrUrlInput = document.getElementById("qr-url");
     const qrUrlPreview = document.getElementById("qr-url-preview");
+    const qrImgPreview = document.getElementById("qr-img-preview");
     const autoIdBtn = document.getElementById("auto-id-btn");
     const linksBody = document.getElementById("links-body");
     const statsBody = document.getElementById("stats-body");
@@ -233,15 +252,35 @@
         : `${baseRedirectUrl}?id=<your-id>`;
     }
 
-    function updateUrlPreview() {
-      qrUrlPreview.textContent = buildQrUrl(qrIdInput.value);
+    // Generates a 512x512 PNG data URL locally in the browser using the QRCode CDN library
+    async function generateQrDataUrl(text) {
+      if (!window.QRCode) return "";
+      return await window.QRCode.toDataURL(text, {
+        width: 512,
+        margin: 2,
+        color: {
+          dark: "#000000",
+          light: "#ffffff"
+        }
+      });
     }
 
-    // Initialize live preview and update as user types
+    async function updateUrlPreview() {
+      const cleanId = qrIdInput.value.trim();
+      const fullUrl = buildQrUrl(cleanId);
+      qrUrlPreview.textContent = fullUrl;
+
+      if (cleanId && window.QRCode) {
+        qrImgPreview.src = await generateQrDataUrl(fullUrl);
+        qrImgPreview.classList.remove("hidden");
+      } else {
+        qrImgPreview.classList.add("hidden");
+      }
+    }
+
     updateUrlPreview();
     qrIdInput.addEventListener("input", updateUrlPreview);
 
-    // Optional helper to generate a random 6-character ID
     autoIdBtn.addEventListener("click", () => {
       const randomId = Math.random().toString(36).substring(2, 8);
       qrIdInput.value = randomId;
@@ -308,32 +347,33 @@
     });
 
     function listenToLinks() {
-      unsubLinks = onSnapshot(collection(db, "qr_links"), (snapshot) => {
+      unsubLinks = onSnapshot(collection(db, "qr_links"), async (snapshot) => {
         if (snapshot.empty) {
           linksBody.innerHTML = '<tr><td colspan="4">No destination links saved yet. Add one above.</td></tr>';
           return;
         }
 
-        linksBody.innerHTML = "";
-        snapshot.forEach((docSnap) => {
+        const rows = await Promise.all(snapshot.docs.map(async (docSnap) => {
           const data = docSnap.data();
           const fullQrUrl = buildQrUrl(docSnap.id);
+          const qrDataUrl = await generateQrDataUrl(fullQrUrl);
           const row = document.createElement("tr");
 
-          // 1. QR ID
+          // 1. Auto-generated QR Code Thumbnail
+          const qrCell = document.createElement("td");
+          if (qrDataUrl) {
+            const img = document.createElement("img");
+            img.src = qrDataUrl;
+            img.alt = `QR code for ${docSnap.id}`;
+            img.className = "qr-thumb";
+            qrCell.appendChild(img);
+          }
+
+          // 2. QR ID
           const idCell = document.createElement("td");
           const strong = document.createElement("strong");
           strong.textContent = docSnap.id;
           idCell.appendChild(strong);
-
-          // 2. Generated QR URL (clickable link)
-          const generatedCell = document.createElement("td");
-          const qrAnchor = document.createElement("a");
-          qrAnchor.href = fullQrUrl;
-          qrAnchor.target = "_blank";
-          qrAnchor.rel = "noopener noreferrer";
-          qrAnchor.textContent = fullQrUrl;
-          generatedCell.appendChild(qrAnchor);
 
           // 3. Destination URL
           const urlCell = document.createElement("td");
@@ -344,13 +384,24 @@
           const actionsDiv = document.createElement("div");
           actionsDiv.className = "actions";
 
+          const downloadBtn = document.createElement("button");
+          downloadBtn.className = "small success";
+          downloadBtn.textContent = "Download QR";
+          downloadBtn.addEventListener("click", () => {
+            if (!qrDataUrl) return;
+            const a = document.createElement("a");
+            a.href = qrDataUrl;
+            a.download = `qr-${docSnap.id}.png`;
+            a.click();
+          });
+
           const copyBtn = document.createElement("button");
           copyBtn.className = "small";
-          copyBtn.textContent = "Copy QR URL";
+          copyBtn.textContent = "Copy URL";
           copyBtn.addEventListener("click", async () => {
             await navigator.clipboard.writeText(fullQrUrl);
             copyBtn.textContent = "Copied!";
-            setTimeout(() => (copyBtn.textContent = "Copy QR URL"), 1500);
+            setTimeout(() => (copyBtn.textContent = "Copy URL"), 1500);
           });
 
           const editBtn = document.createElement("button");
@@ -372,12 +423,15 @@
             }
           });
 
-          actionsDiv.append(copyBtn, editBtn, delBtn);
+          actionsDiv.append(downloadBtn, copyBtn, editBtn, delBtn);
           actionCell.appendChild(actionsDiv);
 
-          row.append(idCell, generatedCell, urlCell, actionCell);
-          linksBody.appendChild(row);
-        });
+          row.append(qrCell, idCell, urlCell, actionCell);
+          return row;
+        }));
+
+        linksBody.innerHTML = "";
+        rows.forEach((row) => linksBody.appendChild(row));
       });
     }
 
