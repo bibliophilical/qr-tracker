@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Manager & Analytics</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: #f8f9fa;
+      color: #212529;
+    }
+    .card {
+      background: #fff;
+      padding: 24px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+      margin-bottom: 24px;
+    }
+    input {
+      padding: 10px;
+      width: 100%;
+      box-sizing: border-box;
+      margin: 6px 0 14px;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      font-size: 0.95rem;
+    }
+    .row-form {
+      display: grid;
+      grid-template-columns: 1fr 2fr auto;
+      gap: 12px;
+      align-items: end;
+      margin-top: 16px;
+    }
+    .row-form input {
+      margin: 6px 0 0;
+    }
+    button {
+      padding: 10px 16px;
+      background: #0d6efd;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary { background: #6c757d; }
+    button.small { padding: 6px 10px; font-size: 0.82rem; }
+    button.danger { background: #dc3545; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px;
+      border-bottom: 1px solid #eee;
+      word-break: break-word;
+    }
+    th { background: #f1f3f5; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .hidden { display: none; }
+    .error { color: #dc3545; font-size: 0.9rem; margin-top: 8px; }
+    .hint { font-size: 0.88rem; color: #6c757d; margin: 4px 0 0; }
+    code { background: #f1f3f5; padding: 2px 6px; border-radius: 4px; }
+    @media (max-width: 680px) {
+      .row-form { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login View -->
+  <div id="login-view" class="card" style="max-width: 420px; margin: 80px auto;">
+    <h2>Admin Login</h2>
+    <form id="login-form">
+      <label for="email">Email</label>
+      <input type="email" id="email" required placeholder="admin@example.com">
+      <label for="password">Password</label>
+      <input type="password" id="password" required>
+      <button type="submit" style="width: 100%;">Sign In</button>
+      <div id="login-error" class="error"></div>
+    </form>
+  </div>
+
+  <!-- Dashboard View -->
+  <div id="dashboard-view" class="hidden">
+    <div class="card">
+      <div class="header">
+        <div>
+          <h2 style="margin: 0;">QR Destination Links</h2>
+          <p class="hint">Add or update where each static QR ID redirects.</p>
+        </div>
+        <button id="logout-btn" class="secondary">Sign Out</button>
+      </div>
+
+      <form id="link-form" class="row-form">
+        <div>
+          <label for="qr-id">QR ID</label>
+          <input type="text" id="qr-id" required placeholder="e.g. menu" pattern="[a-zA-Z0-9_-]+" title="Letters, numbers, hyphens, or underscores only">
+        </div>
+        <div>
+          <label for="qr-url">Destination URL</label>
+          <input type="url" id="qr-url" required placeholder="https://example.com/menu">
+        </div>
+        <button type="submit">Save Link</button>
+      </form>
+      <div id="link-error" class="error"></div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>QR ID</th>
+            <th>Destination URL</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="links-body">
+          <tr><td colspan="3">Loading links...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top: 0;">Live QR Scan Counts</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>QR ID</th>
+            <th>Total Scans</th>
+            <th>Last Scanned</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="stats-body">
+          <tr><td colspan="4">Loading scans...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import {
+      getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    // Replace with your Firebase project's config
+    const firebaseConfig = {
+      apiKey: "AIzaSyDeSJtnJaf-FBGa6VojjX0KbITThsdA0xk",
+    authDomain: "qr-tracking-90b2d.firebaseapp.com",
+    projectId: "qr-tracking-90b2d",
+    storageBucket: "qr-tracking-90b2d.firebasestorage.app",
+    messagingSenderId: "93724405762",
+    appId: "1:93724405762:web:64af587c972f01d6fdf71b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const loginView = document.getElementById("login-view");
+    const dashboardView = document.getElementById("dashboard-view");
+    const loginForm = document.getElementById("login-form");
+    const loginError = document.getElementById("login-error");
+    const linkForm = document.getElementById("link-form");
+    const linkError = document.getElementById("link-error");
+    const qrIdInput = document.getElementById("qr-id");
+    const qrUrlInput = document.getElementById("qr-url");
+    const linksBody = document.getElementById("links-body");
+    const statsBody = document.getElementById("stats-body");
+
+    // Automatically resolves your redirect base URL on GitHub Pages or custom domain
+    const cleanPath = window.location.pathname.replace(/\/dashboard(\.html)?$/, "/");
+    const baseRedirectUrl = `${window.location.origin}${cleanPath}`;
+
+    let unsubLinks = null;
+    let unsubScans = null;
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("email").value,
+          document.getElementById("password").value
+        );
+      } catch (err) {
+        loginError.textContent = err.message;
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        loginView.classList.add("hidden");
+        dashboardView.classList.remove("hidden");
+        listenToLinks();
+        listenToScans();
+      } else {
+        loginView.classList.remove("hidden");
+        dashboardView.classList.add("hidden");
+        if (unsubLinks) unsubLinks();
+        if (unsubScans) unsubScans();
+      }
+    });
+
+    linkForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      linkError.textContent = "";
+      const id = qrIdInput.value.trim();
+      const url = qrUrlInput.value.trim();
+
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+          linkError.textContent = "URL must start with http:// or https://";
+          return;
+        }
+        await setDoc(doc(db, "qr_links", id), {
+          url,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+
+        qrIdInput.value = "";
+        qrUrlInput.value = "";
+      } catch (err) {
+        linkError.textContent = err.message;
+      }
+    });
+
+    function listenToLinks() {
+      unsubLinks = onSnapshot(collection(db, "qr_links"), (snapshot) => {
+        if (snapshot.empty) {
+          linksBody.innerHTML = '<tr><td colspan="3">No destination links saved yet. Add one above.</td></tr>';
+          return;
+        }
+
+        linksBody.innerHTML = "";
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          const row = document.createElement("tr");
+
+          const idCell = document.createElement("td");
+          const strong = document.createElement("strong");
+          strong.textContent = docSnap.id;
+          idCell.appendChild(strong);
+
+          const urlCell = document.createElement("td");
+          urlCell.textContent = data.url || "";
+
+          const actionCell = document.createElement("td");
+          const actionsDiv = document.createElement("div");
+          actionsDiv.className = "actions";
+
+          // Copy static QR URL button
+          const copyBtn = document.createElement("button");
+          copyBtn.className = "small";
+          copyBtn.textContent = "Copy QR URL";
+          copyBtn.addEventListener("click", async () => {
+            const fullQrUrl = `${baseRedirectUrl}?id=${encodeURIComponent(docSnap.id)}`;
+            await navigator.clipboard.writeText(fullQrUrl);
+            copyBtn.textContent = "Copied!";
+            setTimeout(() => (copyBtn.textContent = "Copy QR URL"), 1500);
+          });
+
+          // Edit button (loads ID & URL into the form)
+          const editBtn = document.createElement("button");
+          editBtn.className = "small secondary";
+          editBtn.textContent = "Edit";
+          editBtn.addEventListener("click", () => {
+            qrIdInput.value = docSnap.id;
+            qrUrlInput.value = data.url || "";
+            qrUrlInput.focus();
+          });
+
+          // Delete button
+          const delBtn = document.createElement("button");
+          delBtn.className = "small danger";
+          delBtn.textContent = "Delete";
+          delBtn.addEventListener("click", async () => {
+            if (confirm(`Delete destination link for "${docSnap.id}"?`)) {
+              await deleteDoc(doc(db, "qr_links", docSnap.id));
+            }
+          });
+
+          actionsDiv.append(copyBtn, editBtn, delBtn);
+          actionCell.appendChild(actionsDiv);
+
+          row.append(idCell, urlCell, actionCell);
+          linksBody.appendChild(row);
+        });
+      });
+    }
+
+    function listenToScans() {
+      unsubScans = onSnapshot(collection(db, "qr_scans"), (snapshot) => {
+        if (snapshot.empty) {
+          statsBody.innerHTML = '<tr><td colspan="4">No scans recorded yet.</td></tr>';
+          return;
+        }
+
+        statsBody.innerHTML = "";
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data();
+          const lastDate = data.lastScanned ? data.lastScanned.toDate().toLocaleString() : "—";
+
+          const row = document.createElement("tr");
+
+          const idCell = document.createElement("td");
+          const strong = document.createElement("strong");
+          strong.textContent = docSnap.id;
+          idCell.appendChild(strong);
+
+          const countCell = document.createElement("td");
+          countCell.textContent = String(data.count || 0);
+
+          const dateCell = document.createElement("td");
+          dateCell.textContent = lastDate;
+
+          const actionCell = document.createElement("td");
+          const resetBtn = document.createElement("button");
+          resetBtn.className = "small danger";
+          resetBtn.textContent = "Reset";
+          resetBtn.addEventListener("click", async () => {
+            if (confirm(`Reset scan counter for "${docSnap.id}"?`)) {
+              await deleteDoc(doc(db, "qr_scans", docSnap.id));
+            }
+          });
+          actionCell.appendChild(resetBtn);
+
+          row.append(idCell, countCell, dateCell, actionCell);
+          statsBody.appendChild(row);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

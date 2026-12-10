@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redirecting...</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background: #f8f9fa;
+      color: #495057;
+    }
+  </style>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, increment, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    // 1. Replace with your Firebase project's config
+    const firebaseConfig = {
+      apiKey: "AIzaSyDeSJtnJaf-FBGa6VojjX0KbITThsdA0xk",
+    authDomain: "qr-tracking-90b2d.firebaseapp.com",
+    projectId: "qr-tracking-90b2d",
+    storageBucket: "qr-tracking-90b2d.firebasestorage.app",
+    messagingSenderId: "93724405762",
+    appId: "1:93724405762:web:64af587c972f01d6fdf71b"
+    };
+
+    // 2. Fallback URL if an unknown or empty ?id= is visited
+    const FALLBACK_URL = "https://example.com";
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const params = new URLSearchParams(window.location.search);
+    const qrId = (params.get("id") || "").trim();
+
+    function isSafeUrl(url) {
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === "https:" || parsed.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
+
+    async function trackAndRedirect() {
+      let targetUrl = FALLBACK_URL;
+
+      // Safety fallback: redirect after 1.2s even if network is slow or blocked
+      const fallbackTimer = setTimeout(() => {
+        window.location.replace(targetUrl);
+      }, 1200);
+
+      try {
+        if (qrId) {
+          const linkSnap = await getDoc(doc(db, "qr_links", qrId));
+
+          if (linkSnap.exists()) {
+            const candidate = linkSnap.data().url;
+            if (isSafeUrl(candidate)) {
+              targetUrl = candidate;
+            }
+
+            // Increment the scan counter for valid QR IDs
+            await setDoc(doc(db, "qr_scans", qrId), {
+              count: increment(1),
+              lastScanned: serverTimestamp()
+            }, { merge: true });
+          }
+        }
+      } catch (err) {
+        console.error("Redirect/tracking error:", err);
+      } finally {
+        clearTimeout(fallbackTimer);
+        window.location.replace(targetUrl);
+      }
+    }
+
+    trackAndRedirect();
+  </script>
+</head>
+<body>
+  <p>Redirecting...</p>
+</body>
+</html>
