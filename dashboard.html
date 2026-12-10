@@ -4,8 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QR Manager & Analytics</title>
-  <!-- Common CDN for local client-side QR code generation -->
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <!-- Reliable browser QR library with automatic CDN fallback -->
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+    onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'">
+  </script>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -252,27 +255,47 @@
         : `${baseRedirectUrl}?id=<your-id>`;
     }
 
-    // Generates a 512x512 PNG data URL locally in the browser using the QRCode CDN library
-    async function generateQrDataUrl(text) {
+    // Renders a 512x512 PNG data URL locally with a 32px white quiet-zone border
+    function generateQrDataUrl(text) {
       if (!window.QRCode) return "";
-      return await window.QRCode.toDataURL(text, {
-        width: 512,
-        margin: 2,
-        color: {
-          dark: "#000000",
-          light: "#ffffff"
-        }
+
+      const tempDiv = document.createElement("div");
+      new window.QRCode(tempDiv, {
+        text,
+        width: 448,
+        height: 448,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: window.QRCode.CorrectLevel.M
       });
+
+      const sourceCanvas = tempDiv.querySelector("canvas");
+      if (!sourceCanvas) return "";
+
+      const paddedCanvas = document.createElement("canvas");
+      paddedCanvas.width = 512;
+      paddedCanvas.height = 512;
+      const ctx = paddedCanvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.drawImage(sourceCanvas, 32, 32, 448, 448);
+
+      return paddedCanvas.toDataURL("image/png");
     }
 
-    async function updateUrlPreview() {
+    function updateUrlPreview() {
       const cleanId = qrIdInput.value.trim();
       const fullUrl = buildQrUrl(cleanId);
       qrUrlPreview.textContent = fullUrl;
 
-      if (cleanId && window.QRCode) {
-        qrImgPreview.src = await generateQrDataUrl(fullUrl);
-        qrImgPreview.classList.remove("hidden");
+      if (cleanId) {
+        const dataUrl = generateQrDataUrl(fullUrl);
+        if (dataUrl) {
+          qrImgPreview.src = dataUrl;
+          qrImgPreview.classList.remove("hidden");
+        } else {
+          linkError.textContent = "QR library failed to load. Check your network or ad blocker and refresh.";
+        }
       } else {
         qrImgPreview.classList.add("hidden");
       }
@@ -347,16 +370,17 @@
     });
 
     function listenToLinks() {
-      unsubLinks = onSnapshot(collection(db, "qr_links"), async (snapshot) => {
+      unsubLinks = onSnapshot(collection(db, "qr_links"), (snapshot) => {
         if (snapshot.empty) {
           linksBody.innerHTML = '<tr><td colspan="4">No destination links saved yet. Add one above.</td></tr>';
           return;
         }
 
-        const rows = await Promise.all(snapshot.docs.map(async (docSnap) => {
+        linksBody.innerHTML = "";
+        snapshot.forEach((docSnap) => {
           const data = docSnap.data();
           const fullQrUrl = buildQrUrl(docSnap.id);
-          const qrDataUrl = await generateQrDataUrl(fullQrUrl);
+          const qrDataUrl = generateQrDataUrl(fullQrUrl);
           const row = document.createElement("tr");
 
           // 1. Auto-generated QR Code Thumbnail
@@ -388,11 +412,17 @@
           downloadBtn.className = "small success";
           downloadBtn.textContent = "Download QR";
           downloadBtn.addEventListener("click", () => {
-            if (!qrDataUrl) return;
+            const freshDataUrl = qrDataUrl || generateQrDataUrl(fullQrUrl);
+            if (!freshDataUrl) {
+              alert("Unable to generate QR image. Please refresh the page and try again.");
+              return;
+            }
             const a = document.createElement("a");
-            a.href = qrDataUrl;
+            a.href = freshDataUrl;
             a.download = `qr-${docSnap.id}.png`;
+            document.body.appendChild(a);
             a.click();
+            a.remove();
           });
 
           const copyBtn = document.createElement("button");
@@ -427,11 +457,8 @@
           actionCell.appendChild(actionsDiv);
 
           row.append(qrCell, idCell, urlCell, actionCell);
-          return row;
-        }));
-
-        linksBody.innerHTML = "";
-        rows.forEach((row) => linksBody.appendChild(row));
+          linksBody.appendChild(row);
+        });
       });
     }
 
