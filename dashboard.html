@@ -1,212 +1,1013 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QR Manager & Analytics</title>
-  <!-- Reliable browser QR library with automatic CDN fallback -->
+  <title>QR Studio & Live Analytics</title>
+
+  <!-- Zero-file inline SVG Favicon -->
+  <link id="dynamic-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Crect x='12' y='12' width='16' height='16' rx='3' fill='none' stroke='white' stroke-width='4'/%3E%3Crect x='18' y='18' width='4' height='4' fill='white'/%3E%3Crect x='36' y='12' width='16' height='16' rx='3' fill='none' stroke='white' stroke-width='4'/%3E%3Crect x='42' y='18' width='4' height='4' fill='white'/%3E%3Crect x='12' y='36' width='16' height='16' rx='3' fill='none' stroke='white' stroke-width='4'/%3E%3Crect x='18' y='42' width='4' height='4' fill='white'/%3E%3Cpath d='M36 36h6v6h-6zm10 0h6v10h-6zm-10 10h10v6H36zm12 4h4v2h-4z' fill='white'/%3E%3C/svg%3E">
+
+  <!-- Typography: Plus Jakarta Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- QR Code Styling & Chart.js CDNs -->
   <script
-    src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
-    onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'">
+    src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js"
+    onerror="this.onerror=null;this.src='https://unpkg.com/qr-code-styling@1.6.0-rc.1/lib/qr-code-styling.js'">
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
   <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-input: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --success: #10b981;
+      --success-soft: #ecfdf5;
+      --danger: #ef4444;
+      --danger-soft: #fef2f2;
+      --warning: #f59e0b;
+      --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+      --dot-color: #cbd5e1;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --bg-input: #0f172a;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #1e293b;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.15);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --danger: #f87171;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --warning: #fbbf24;
+      --shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
+      --dot-color: #1e293b;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: system-ui, -apple-system, sans-serif;
-      max-width: 980px;
-      margin: 40px auto;
-      padding: 0 20px;
-      background: #f8f9fa;
-      color: #212529;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      transition: background-color 0.2s ease, color 0.2s ease;
+      line-height: 1.5;
     }
-    .card {
-      background: #fff;
-      padding: 24px;
-      border-radius: 8px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-      margin-bottom: 24px;
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .hidden { display: none !important; }
+
+    /* QR Dot-Matrix Login Screen */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background-image: radial-gradient(var(--dot-color) 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
     }
-    input {
-      padding: 10px;
+
+    .login-card {
       width: 100%;
-      box-sizing: border-box;
-      margin: 6px 0 14px;
-      border: 1px solid #ced4da;
-      border-radius: 4px;
-      font-size: 0.95rem;
+      max-width: 410px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: var(--shadow);
     }
-    .row-form {
-      display: grid;
-      grid-template-columns: 1.1fr 2fr auto;
-      gap: 12px;
-      align-items: end;
-      margin-top: 16px;
+
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
     }
-    .row-form input {
-      margin: 6px 0 0;
+
+    /* Top Navigation Bar */
+    .topbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
     }
-    .id-label-row {
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 14px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
     }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulseLive 2s infinite;
+    }
+
+    @keyframes pulseLive {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.35); }
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Main Container & Cards */
+    .container {
+      max-width: 1320px;
+      margin: 28px auto;
+      padding: 0 24px 48px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .card-sub {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      margin-top: 6px;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Studio Grid (Creator + Chart) */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    /* Chart Mode Switcher */
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .segmented button.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .brand-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Inputs & Buttons */
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="email"],
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.9rem;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    input[type="color"] {
+      width: 100%;
+      height: 38px;
+      padding: 2px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      cursor: pointer;
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.86rem;
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    button:hover { background: var(--primary-hover); }
+
+    button.secondary {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+    button.secondary:hover { border-color: var(--text-muted); background: var(--bg-subtle); }
+
+    button.success { background: var(--success); color: #fff; }
+    button.success:hover { opacity: 0.9; }
+
+    button.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: transparent;
+    }
+    button.danger:hover { background: var(--danger); color: #fff; }
+
+    button.small { padding: 6px 10px; font-size: 0.78rem; border-radius: 6px; }
+
     .link-btn {
       background: none;
       border: none;
-      color: #0d6efd;
+      color: var(--primary);
       padding: 0;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
+      font-size: 0.78rem;
     }
-    .link-btn:hover { text-decoration: underline; opacity: 1; }
-    .preview-box {
-      margin-top: 14px;
-      padding: 12px 14px;
-      background: #f1f3f5;
-      border-radius: 6px;
-      font-size: 0.88rem;
-      color: #495057;
-      word-break: break-all;
+    .link-btn:hover { background: none; text-decoration: underline; }
+
+    /* Creator Layout */
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .style-controls {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+
+    .logo-bar {
       display: flex;
       align-items: center;
-      gap: 14px;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
     }
-    .preview-box strong { color: #212529; }
-    .qr-thumb {
-      width: 76px;
-      height: 76px;
-      background: #fff;
-      border: 1px solid #dee2e6;
-      border-radius: 6px;
-      padding: 4px;
-      box-sizing: border-box;
-      display: block;
+
+    .preview-strip {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    #live-qr-container {
+      width: 96px;
+      height: 96px;
+      background: #ffffff;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
       flex-shrink: 0;
     }
-    button {
-      padding: 10px 16px;
-      background: #0d6efd;
-      color: #fff;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.9rem;
+
+    #live-qr-container canvas,
+    #live-qr-container img {
+      width: 92px !important;
+      height: 92px !important;
+      display: block;
     }
-    button:hover { opacity: 0.92; }
-    button.secondary { background: #6c757d; }
-    button.success { background: #198754; }
-    button.small { padding: 6px 10px; font-size: 0.82rem; }
-    button.danger { background: #dc3545; }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Master Table */
+    .table-toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 16px;
     }
+
     th, td {
       text-align: left;
-      padding: 12px;
-      border-bottom: 1px solid #eee;
-      word-break: break-word;
-      font-size: 0.92rem;
+      padding: 13px 12px;
+      border-bottom: 1px solid var(--border);
       vertical-align: middle;
+      font-size: 0.88rem;
     }
-    th { background: #f1f3f5; }
-    .header {
+
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .qr-thumb-btn {
+      width: 58px;
+      height: 58px;
+      padding: 3px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: zoom-in;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: center;
+      transition: transform 0.15s;
     }
-    .hidden { display: none; }
-    .error { color: #dc3545; font-size: 0.9rem; margin-top: 8px; }
-    .hint { font-size: 0.88rem; color: #6c757d; margin: 4px 0 0; }
-    @media (max-width: 720px) {
-      .row-form { grid-template-columns: 1fr; }
+
+    .qr-thumb-btn:hover { transform: scale(1.06); background: #ffffff; }
+    .qr-thumb-btn img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    .id-badge {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+      font-size: 0.82rem;
+    }
+
+    .unlinked-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warning);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .scan-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    /* Device Brand Pills with Icons */
+    .brand-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      max-width: 240px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .brand-pill svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    .brand-pill .b-count {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.72rem;
+    }
+
+    .dest-link {
+      color: var(--text-main);
+      text-decoration: none;
+      max-width: 230px;
+      display: inline-block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dest-link:hover { color: var(--primary); text-decoration: underline; }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #cbd5e1;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--success); }
+    input:checked + .slider:before { transform: translateX(18px); }
+
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Live Row Flash Animation */
+    @keyframes flashRow {
+      0% { background-color: var(--success-soft); }
+      100% { background-color: transparent; }
+    }
+    .row-flash { animation: flashRow 2.2s ease-out; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 440px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+      text-align: center;
+    }
+
+    .modal-qr-box {
+      width: 240px;
+      height: 240px;
+      margin: 16px auto;
+      padding: 12px;
+      background: #ffffff;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-qr-box canvas,
+    .modal-qr-box img {
+      width: 216px !important;
+      height: 216px !important;
+    }
+
+    /* Printable Cut-Out Flyer Card */
+    .flyer-preview {
+      background: #ffffff;
+      color: #0f172a;
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 24px 20px;
+      margin: 14px auto;
+      max-width: 300px;
+      text-align: center;
+    }
+
+    .flyer-preview h3 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+      color: #0f172a;
+    }
+
+    .flyer-preview p {
+      margin: 0 0 12px;
+      font-size: 0.85rem;
+      color: #475569;
+    }
+
+    .flyer-qr-wrap {
+      width: 190px;
+      height: 190px;
+      margin: 0 auto 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flyer-qr-wrap canvas,
+    .flyer-qr-wrap img {
+      width: 190px !important;
+      height: 190px !important;
+    }
+
+    /* Toast Notifications */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 60;
+    }
+
+    .toast {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      padding: 12px 16px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      font-size: 0.85rem;
+      font-weight: 500;
+      animation: slideIn 0.2s ease-out;
+    }
+    .toast.success { border-left-color: var(--success); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .error-msg { color: var(--danger); font-size: 0.84rem; margin-top: 8px; }
+
+    /* Print Media Query: Ink-Saving Cut-Out Card Only */
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 320px;
+        background: #ffffff !important;
+        color: #000000 !important;
+        border: 2px dashed #64748b !important;
+        box-shadow: none !important;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .form-row-2 { grid-template-columns: 1fr; }
+      .style-controls { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
 
   <!-- Login View -->
-  <div id="login-view" class="card" style="max-width: 420px; margin: 80px auto;">
-    <h2>Admin Login</h2>
-    <form id="login-form">
-      <label for="email">Email</label>
-      <input type="email" id="email" required placeholder="admin@example.com">
-      <label for="password">Password</label>
-      <input type="password" id="password" required>
-      <button type="submit" style="width: 100%;">Sign In</button>
-      <div id="login-error" class="error"></div>
-    </form>
+  <div id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-mark">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+          <path d="M14 14h3v3h-3zm4 0h3v7h-3zm-4 4h3v3h-3z"></path>
+        </svg>
+      </div>
+      <h2 style="margin: 0 0 4px;">QR Studio Admin</h2>
+      <p class="card-sub" style="margin-bottom: 20px;">Sign in to manage dynamic redirects and live scan telemetry.</p>
+      <form id="login-form">
+        <div style="margin-bottom: 14px;">
+          <label for="email">Admin Email</label>
+          <input type="email" id="email" required placeholder="admin@example.com">
+        </div>
+        <div style="margin-bottom: 18px;">
+          <label for="password">Password</label>
+          <input type="password" id="password" required>
+        </div>
+        <button type="submit" style="width: 100%; padding: 11px;">Sign In to Dashboard</button>
+        <div id="login-error" class="error-msg"></div>
+      </form>
+    </div>
   </div>
 
   <!-- Dashboard View -->
   <div id="dashboard-view" class="hidden">
-    <div class="card">
-      <div class="header">
-        <div>
-          <h2 style="margin: 0;">QR Destination Links</h2>
-          <p class="hint">Enter a QR ID and destination URL—your static QR code is generated automatically.</p>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-title">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.3">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <path d="M14 14h3v3h-3zm4 0h3v7h-3zm-4 4h3v3h-3z"></path>
+          </svg>
+          <span>QR Studio</span>
+          <span class="live-pill"><span class="live-dot"></span>LIVE</span>
         </div>
-        <button id="logout-btn" class="secondary">Sign Out</button>
-      </div>
 
-      <form id="link-form" class="row-form">
-        <div>
-          <div class="id-label-row">
-            <label for="qr-id">QR ID</label>
-            <button type="button" id="auto-id-btn" class="link-btn">Auto ID</button>
+        <div class="topbar-actions">
+          <button type="button" id="export-csv-btn" class="secondary small">Export CSV</button>
+          <button type="button" id="theme-toggle" class="secondary small" title="Toggle Theme">Dark Mode</button>
+          <button type="button" id="logout-btn" class="secondary small">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- KPI Summary Strip -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Active QR Codes</div>
+          <div class="kpi-value mono" id="kpi-active">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Lifetime Scans</div>
+          <div class="kpi-value mono" id="kpi-scans">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Top Device Brand</div>
+          <div class="kpi-value" id="kpi-top-brand" style="font-size: 1.25rem;">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Last Scan Activity</div>
+          <div class="kpi-value mono" id="kpi-last" style="font-size: 1.05rem; padding-top: 4px;">—</div>
+        </div>
+      </section>
+
+      <!-- Creator Studio & Live Bar Chart -->
+      <section class="studio-grid">
+        <!-- Left: Styled QR Creator -->
+        <div class="card" style="margin-bottom: 0;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Create or Edit Styled QR</h2>
+              <p class="card-sub">Customize colors, dot geometry, and center logo before saving.</p>
+            </div>
+            <button type="button" id="reset-form-btn" class="secondary small hidden">Cancel Edit</button>
           </div>
-          <input type="text" id="qr-id" required placeholder="e.g. menu" pattern="[a-zA-Z0-9_-]+" title="Letters, numbers, hyphens, or underscores only">
-        </div>
-        <div>
-          <label for="qr-url">Destination URL</label>
-          <input type="url" id="qr-url" required placeholder="https://example.com/menu">
-        </div>
-        <button type="submit">Save Link</button>
-      </form>
 
-      <div class="preview-box">
-        <img id="qr-img-preview" class="qr-thumb hidden" alt="Live QR Preview">
-        <div>
-          Live QR Preview: <strong id="qr-url-preview"></strong>
+          <form id="link-form">
+            <div class="form-row-2">
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <label for="qr-id">QR ID</label>
+                  <button type="button" id="auto-id-btn" class="link-btn">Auto ID</button>
+                </div>
+                <input type="text" id="qr-id" required placeholder="e.g. menu" pattern="[a-zA-Z0-9_-]+" title="Letters, numbers, hyphens, or underscores only">
+              </div>
+              <div>
+                <label for="qr-url">Destination URL</label>
+                <input type="url" id="qr-url" required placeholder="https://example.com/menu">
+              </div>
+            </div>
+
+            <!-- Custom Colors & Geometry -->
+            <div class="style-controls">
+              <div>
+                <label for="dot-color">Dot Color</label>
+                <input type="color" id="dot-color" value="#0f172a">
+              </div>
+              <div>
+                <label for="bg-color">Background</label>
+                <input type="color" id="bg-color" value="#ffffff">
+              </div>
+              <div>
+                <label for="dot-type">Dot Shape</label>
+                <select id="dot-type">
+                  <option value="rounded">Rounded</option>
+                  <option value="dots">Dots</option>
+                  <option value="classy-rounded">Classy</option>
+                  <option value="extra-rounded">Extra Round</option>
+                  <option value="square">Square</option>
+                </select>
+              </div>
+              <div>
+                <label for="corner-type">Corner Eye</label>
+                <select id="corner-type">
+                  <option value="extra-rounded">Extra Round</option>
+                  <option value="dot">Circle Dot</option>
+                  <option value="square">Square</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Center Logo Upload -->
+            <div class="logo-bar">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <label for="logo-input" style="margin: 0; cursor: pointer; color: var(--primary);">+ Upload Center Logo</label>
+                <input type="file" id="logo-input" accept="image/*" class="hidden">
+                <span id="logo-status" class="card-sub">No logo selected</span>
+              </div>
+              <button type="button" id="clear-logo-btn" class="secondary small hidden">Remove Logo</button>
+            </div>
+
+            <!-- Live Styled Preview -->
+            <div class="preview-strip">
+              <div id="live-qr-container"></div>
+              <div style="min-width: 0; flex: 1;">
+                <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Encoded Redirect Link</div>
+                <div id="qr-url-preview" class="mono" style="font-size: 0.84rem; word-break: break-all; margin: 4px 0 8px;"></div>
+                <label style="display: inline-flex; align-items: center; gap: 8px; margin: 0; cursor: pointer;">
+                  <input type="checkbox" id="qr-active" checked>
+                  <span>Active (allow redirect)</span>
+                </label>
+              </div>
+            </div>
+
+            <button type="submit" id="save-btn" style="width: 100%; padding: 11px;">Save QR Link & Style</button>
+            <div id="link-error" class="error-msg"></div>
+          </form>
         </div>
+
+        <!-- Right: Live Analytics Chart (QR IDs vs Device Brands) -->
+        <div class="card" style="margin-bottom: 0; display: flex; flex-direction: column;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Scan Analytics</h2>
+              <p class="card-sub" id="chart-subtitle">Real-time scan distribution across your QR IDs.</p>
+            </div>
+            <div class="segmented">
+              <button type="button" id="tab-chart-qr" class="active">By QR ID</button>
+              <button type="button" id="tab-chart-brand">By Brand</button>
+            </div>
+          </div>
+          <div style="position: relative; flex: 1; min-height: 245px;">
+            <canvas id="scans-chart"></canvas>
+          </div>
+          <div id="brand-legend-strip" class="brand-legend hidden"></div>
+        </div>
+      </section>
+
+      <!-- Unified Master Table -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Managed QR Codes & Telemetry</h2>
+            <p class="card-sub">Click any QR thumbnail to enlarge or download high-res PNG/SVG.</p>
+          </div>
+          <div class="table-toolbar">
+            <input type="text" id="search-input" placeholder="Search ID, URL, or brand..." style="width: 225px;">
+            <select id="sort-select" style="width: 175px;">
+              <option value="scans-desc">Sort: Most Scanned</option>
+              <option value="recent-scan">Sort: Recently Scanned</option>
+              <option value="id-asc">Sort: ID (A → Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 74px;">QR</th>
+                <th>QR ID</th>
+                <th>Destination URL</th>
+                <th>Status</th>
+                <th>Scans</th>
+                <th>Devices</th>
+                <th>Last Scanned (24h)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="master-tbody">
+              <tr><td colspan="8" style="text-align: center; padding: 32px; color: var(--text-muted);">Loading QR data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Lightbox Modal (Enlarge + PNG / SVG / Copy Image) -->
+  <div id="qr-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 id="modal-title" style="margin: 0 0 4px;">QR Code</h3>
+      <div id="modal-url" class="mono" style="font-size: 0.78rem; color: var(--text-muted); word-break: break-all;"></div>
+      <div id="modal-qr-container" class="modal-qr-box"></div>
+      <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px;">
+        <button type="button" id="modal-dl-png" class="success small">Download PNG</button>
+        <button type="button" id="modal-dl-svg" class="small">Download SVG</button>
+        <button type="button" id="modal-copy-img" class="secondary small">Copy Image</button>
       </div>
-      <div id="link-error" class="error"></div>
-
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 96px;">QR Code</th>
-            <th>QR ID</th>
-            <th>Destination URL</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody id="links-body">
-          <tr><td colspan="4">Loading links...</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h2 style="margin-top: 0;">Live QR Scan Counts</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>QR ID</th>
-            <th>Total Scans</th>
-            <th>Last Scanned</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="stats-body">
-          <tr><td colspan="4">Loading scans...</td></tr>
-        </tbody>
-      </table>
+      <button type="button" id="modal-close" class="secondary" style="width: 100%;">Close</button>
     </div>
   </div>
+
+  <!-- Print Flyer Modal -->
+  <div id="print-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width: 460px;">
+      <h3 style="margin: 0 0 12px;">Printable Cut-Out Card</h3>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; margin-bottom: 10px;">
+        <div>
+          <label for="print-title-input">Headline</label>
+          <input type="text" id="print-title-input" value="Scan Me">
+        </div>
+        <div>
+          <label for="print-sub-input">Subtitle</label>
+          <input type="text" id="print-sub-input" value="Point your camera here">
+        </div>
+      </div>
+
+      <div id="print-area" class="flyer-preview">
+        <h3 id="print-card-title">Scan Me</h3>
+        <p id="print-card-sub">Point your camera here</p>
+        <div id="print-qr-container" class="flyer-qr-wrap"></div>
+        <div id="print-card-id" class="mono" style="font-size: 0.75rem; color: #64748b;"></div>
+      </div>
+
+      <div style="display: flex; gap: 8px; margin-top: 14px;">
+        <button type="button" id="print-now-btn" class="success" style="flex: 1;">Print Card</button>
+        <button type="button" id="print-modal-close" class="secondary" style="flex: 1;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
@@ -230,21 +1031,127 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    // State
+    const linksMap = new Map();
+    const scansMap = new Map();
+    const previousCounts = new Map();
+    const thumbCache = new Map();
+    let initialScansLoaded = false;
+    let currentLogoDataUrl = "";
+    let activeModalQr = null;
+    let activeModalId = "";
+    let scansChart = null;
+    let chartMode = "qr"; // "qr" | "brand"
+    let unsubLinks = null;
+    let unsubScans = null;
+
+    // Elements
     const loginView = document.getElementById("login-view");
     const dashboardView = document.getElementById("dashboard-view");
-    const loginForm = document.getElementById("login-form");
-    const loginError = document.getElementById("login-error");
-    const linkForm = document.getElementById("link-form");
-    const linkError = document.getElementById("link-error");
     const qrIdInput = document.getElementById("qr-id");
     const qrUrlInput = document.getElementById("qr-url");
+    const qrActiveInput = document.getElementById("qr-active");
+    const dotColorInput = document.getElementById("dot-color");
+    const bgColorInput = document.getElementById("bg-color");
+    const dotTypeInput = document.getElementById("dot-type");
+    const cornerTypeInput = document.getElementById("corner-type");
+    const logoInput = document.getElementById("logo-input");
+    const logoStatus = document.getElementById("logo-status");
+    const clearLogoBtn = document.getElementById("clear-logo-btn");
+    const liveQrContainer = document.getElementById("live-qr-container");
     const qrUrlPreview = document.getElementById("qr-url-preview");
-    const qrImgPreview = document.getElementById("qr-img-preview");
-    const autoIdBtn = document.getElementById("auto-id-btn");
-    const linksBody = document.getElementById("links-body");
-    const statsBody = document.getElementById("stats-body");
+    const resetFormBtn = document.getElementById("reset-form-btn");
+    const masterTbody = document.getElementById("master-tbody");
+    const searchInput = document.getElementById("search-input");
+    const sortSelect = document.getElementById("sort-select");
 
-    // Automatically detects your redirect base URL on GitHub Pages or custom domain
+    // Brand Icons & Accent Colors
+    const BRAND_META = {
+      "Apple": {
+        color: "#64748b",
+        svg: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.115 1.85-1.01 2.96 1.07.08 2.16-.53 2.83-1.34z"/></svg>`
+      },
+      "Samsung": {
+        color: "#1428a0",
+        svg: `<svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="10.5" ry="6.2" transform="rotate(-14 12 12)" fill="#1428a0"/><text x="12" y="14.5" text-anchor="middle" fill="#ffffff" font-size="7.5" font-weight="800" font-family="system-ui, sans-serif">S</text></svg>`
+      },
+      "Huawei": {
+        color: "#cf0a2c",
+        svg: `<svg viewBox="0 0 24 24" fill="#cf0a2c"><path d="M12 14.5c-.9-2.8-2.4-6.4-1.3-8.6.5-1 2.1-1 2.6 0 1.1 2.2-.4 5.8-1.3 8.6zm-1.4.4c-2.2-2-5.4-4.2-6-6.5-.3-1.1 1-2.1 2-1.6 2 1 3 4.8 4 8.1zm2.8 0c1-3.3 2-7.1 4-8.1 1-.5 2.3.5 2 1.6-.6 2.3-3.8 4.5-6 6.5zm-3.7 1.1c-2.9-.7-6.8-.9-8.3-2.6-.7-.8-.1-2.3 1-2.3 2.2 0 4.8 2.7 7.3 4.9zm4.6 0c2.5-2.2 5.1-4.9 7.3-4.9 1.1 0 1.7 1.5 1 2.3-1.5 1.7-5.4 1.9-8.3 2.6z"/><rect x="7" y="18" width="10" height="2.2" rx="1.1"/></svg>`
+      },
+      "Honor": {
+        color: "#007aff",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 4.5v15M17.5 4.5v15M6.5 12h11"/></svg>`
+      },
+      "Xiaomi": {
+        color: "#ff6900",
+        svg: `<svg viewBox="0 0 24 24" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="#ff6900"/><path d="M6.5 16V9.8c0-1 .8-1.8 1.8-1.8h3.4c1 0 1.8.8 1.8 1.8V16M10 16v-5.2M16.8 8v8" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/></svg>`
+      },
+      "OPPO": {
+        color: "#046a38",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#046a38" stroke-width="2.6"><ellipse cx="12" cy="12" rx="8.5" ry="5.5"/></svg>`
+      },
+      "Vivo": {
+        color: "#415fff",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#415fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 6.5L12 18l6.5-11.5"/></svg>`
+      },
+      "Realme": {
+        color: "#eab308",
+        svg: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="4" fill="#facc15"/><text x="12" y="16" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800" font-family="system-ui, sans-serif">R</text></svg>`
+      },
+      "OnePlus": {
+        color: "#f5010c",
+        svg: `<svg viewBox="0 0 24 24" fill="none"><path d="M14 4H5v15h15v-9" stroke="#f5010c" stroke-width="2.2" stroke-linecap="round"/><path d="M18.5 3.5v5M16 6h5M11.5 15V9.2l-1.8 1.1" stroke="#f5010c" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      },
+      "Google Pixel": {
+        color: "#4285f4",
+        svg: `<svg viewBox="0 0 24 24" fill="none"><path d="M20.5 12.2c0-.6-.1-1.2-.2-1.8H12v3.5h4.8c-.2 1.1-.8 2-1.8 2.6v2.2h2.9c1.7-1.6 2.6-3.9 2.6-6.5z" fill="#4285f4"/><path d="M12 21c2.4 0 4.4-.8 5.9-2.2l-2.9-2.2c-.8.5-1.8.9-3 .9-2.3 0-4.3-1.6-5-3.7H4v2.3C5.5 19 8.5 21 12 21z" fill="#34a853"/><path d="M7 13.8c-.2-.5-.3-1.1-.3-1.8s.1-1.3.3-1.8V7.9H4C3.4 9.1 3 10.5 3 12s.4 2.9 1 4.1l3-2.3z" fill="#fbbc05"/><path d="M12 6.5c1.3 0 2.5.4 3.4 1.3l2.5-2.5C16.4 3.9 14.4 3 12 3 8.5 3 5.5 5 4 7.9l3 2.3c.7-2.1 2.7-3.7 5-3.7z" fill="#ea4335"/></svg>`
+      },
+      "Motorola": {
+        color: "#00558c",
+        svg: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" fill="#00558c"/><path d="M7 16.5L9.8 7.5 12 13l2.2-5.5 2.8 9" stroke="#ffffff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+      },
+      "ASUS": {
+        color: "#00539b",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#00539b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18L12 5l7 13M7.5 14h9"/></svg>`
+      },
+      "Sony": {
+        color: "#334155",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M16.5 7.5c-.8-.9-2.2-1.4-4.2-1.4-2.4 0-4.3 1.1-4.3 2.9 0 4.1 9 2.1 9 6.3 0 1.8-1.9 3-4.6 3-2.2 0-3.7-.6-4.7-1.6"/></svg>`
+      },
+      "Nothing": {
+        color: "#0f172a",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="2 2.5"><circle cx="12" cy="12" r="8.5"/></svg>`
+      },
+      "Other Mobile": {
+        color: "#6366f1",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`
+      },
+      "Desktop": {
+        color: "#0ea5e9",
+        svg: `<svg viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/></svg>`
+      }
+    };
+
+    function getBrandBadgeElement(brand, count) {
+      const meta = BRAND_META[brand] || BRAND_META["Other Mobile"];
+      const pill = document.createElement("span");
+      pill.className = "brand-pill";
+      pill.title = `${brand}: ${count} scan${count === 1 ? "" : "s"}`;
+      pill.innerHTML = meta.svg;
+
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = brand;
+
+      const countSpan = document.createElement("span");
+      countSpan.className = "b-count";
+      countSpan.textContent = String(count);
+
+      pill.append(nameSpan, countSpan);
+      return pill;
+    }
+
+    // Base Redirect URL detection
     const cleanPath = window.location.pathname.replace(/\/dashboard(\.html)?$/, "/");
     const baseRedirectUrl = `${window.location.origin}${cleanPath}`;
 
@@ -252,70 +1159,706 @@
       const cleanId = (id || "").trim();
       return cleanId
         ? `${baseRedirectUrl}?id=${encodeURIComponent(cleanId)}`
-        : `${baseRedirectUrl}?id=<your-id>`;
+        : `${baseRedirectUrl}?id=preview`;
     }
 
-    // Renders a 512x512 PNG data URL locally with a 32px white quiet-zone border
-    function generateQrDataUrl(text) {
-      if (!window.QRCode) return "";
+    // Uniform 24-hour timestamp formatter
+    function format24h(ts) {
+      if (!ts) return "—";
+      const d = ts.toDate ? ts.toDate() : new Date(ts);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
 
-      const tempDiv = document.createElement("div");
-      new window.QRCode(tempDiv, {
-        text,
-        width: 448,
-        height: 448,
-        colorDark: "#000000",
-        colorLight: "#ffffff",
-        correctLevel: window.QRCode.CorrectLevel.M
+    // Toast Helper
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+
+    // Flash Favicon Green briefly on live scan
+    function pulseFavicon() {
+      const fav = document.getElementById("dynamic-favicon");
+      const normalHref = fav.href;
+      fav.href = normalHref.replace("%232563eb", "%2310b981");
+      setTimeout(() => { fav.href = normalHref; }, 2200);
+    }
+
+    // Theme Toggle
+    const themeToggle = document.getElementById("theme-toggle");
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("qr_dashboard_theme", theme);
+      themeToggle.textContent = theme === "dark" ? "Light Mode" : "Dark Mode";
+      updateChartTheme();
+    }
+    applyTheme(localStorage.getItem("qr_dashboard_theme") || "light");
+    themeToggle.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    });
+
+    // Resize uploaded logo so it stays lightweight for Firestore storage
+    function compressLogoFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 180;
+            const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/png"));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
       });
-
-      const sourceCanvas = tempDiv.querySelector("canvas");
-      if (!sourceCanvas) return "";
-
-      const paddedCanvas = document.createElement("canvas");
-      paddedCanvas.width = 512;
-      paddedCanvas.height = 512;
-      const ctx = paddedCanvas.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, 512, 512);
-      ctx.drawImage(sourceCanvas, 32, 32, 448, 448);
-
-      return paddedCanvas.toDataURL("image/png");
     }
 
-    function updateUrlPreview() {
-      const cleanId = qrIdInput.value.trim();
-      const fullUrl = buildQrUrl(cleanId);
-      qrUrlPreview.textContent = fullUrl;
+    // Build QRCodeStyling Options
+    function getQrOptions(url, style = {}, size = 256) {
+      const dotColor = style.dotColor || "#0f172a";
+      const bgColor = style.bgColor || "#ffffff";
+      const dotType = style.dotType || "rounded";
+      const cornerType = style.cornerType || "extra-rounded";
+      const logo = style.logoDataUrl || "";
 
-      if (cleanId) {
-        const dataUrl = generateQrDataUrl(fullUrl);
-        if (dataUrl) {
-          qrImgPreview.src = dataUrl;
-          qrImgPreview.classList.remove("hidden");
-        } else {
-          linkError.textContent = "QR library failed to load. Check your network or ad blocker and refresh.";
+      return {
+        width: size,
+        height: size,
+        type: "canvas",
+        data: url,
+        margin: Math.round(size * 0.04),
+        image: logo || undefined,
+        qrOptions: { errorCorrectionLevel: logo ? "H" : "M" },
+        dotsOptions: { color: dotColor, type: dotType },
+        backgroundOptions: { color: bgColor },
+        cornersSquareOptions: { color: dotColor, type: cornerType },
+        cornersDotOptions: { color: dotColor, type: cornerType === "square" ? "square" : "dot" },
+        imageOptions: {
+          crossOrigin: "anonymous",
+          margin: 5,
+          imageSize: 0.34,
+          hideBackgroundDots: true
         }
+      };
+    }
+
+    function getCurrentFormStyle() {
+      return {
+        dotColor: dotColorInput.value,
+        bgColor: bgColorInput.value,
+        dotType: dotTypeInput.value,
+        cornerType: cornerTypeInput.value,
+        logoDataUrl: currentLogoDataUrl
+      };
+    }
+
+    // Live Creator Preview
+    let livePreviewQr = null;
+    function updateLivePreview() {
+      const url = buildQrUrl(qrIdInput.value);
+      qrUrlPreview.textContent = url;
+
+      if (!window.QRCodeStyling) return;
+      const opts = getQrOptions(url, getCurrentFormStyle(), 180);
+
+      if (!livePreviewQr) {
+        liveQrContainer.innerHTML = "";
+        livePreviewQr = new window.QRCodeStyling(opts);
+        livePreviewQr.append(liveQrContainer);
       } else {
-        qrImgPreview.classList.add("hidden");
+        livePreviewQr.update(opts);
       }
     }
 
-    updateUrlPreview();
-    qrIdInput.addEventListener("input", updateUrlPreview);
+    [qrIdInput, dotColorInput, bgColorInput, dotTypeInput, cornerTypeInput].forEach((el) => {
+      el.addEventListener("input", updateLivePreview);
+    });
 
-    autoIdBtn.addEventListener("click", () => {
-      const randomId = Math.random().toString(36).substring(2, 8);
-      qrIdInput.value = randomId;
-      updateUrlPreview();
+    logoInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        currentLogoDataUrl = await compressLogoFile(file);
+        logoStatus.textContent = file.name;
+        clearLogoBtn.classList.remove("hidden");
+        updateLivePreview();
+      } catch {
+        showToast("Could not load image file.");
+      }
+    });
+
+    clearLogoBtn.addEventListener("click", () => {
+      currentLogoDataUrl = "";
+      logoInput.value = "";
+      logoStatus.textContent = "No logo selected";
+      clearLogoBtn.classList.add("hidden");
+      updateLivePreview();
+    });
+
+    document.getElementById("auto-id-btn").addEventListener("click", () => {
+      qrIdInput.value = Math.random().toString(36).substring(2, 8);
+      updateLivePreview();
       qrUrlInput.focus();
     });
 
-    let unsubLinks = null;
-    let unsubScans = null;
+    function resetCreatorForm() {
+      qrIdInput.value = "";
+      qrUrlInput.value = "";
+      qrActiveInput.checked = true;
+      dotColorInput.value = "#0f172a";
+      bgColorInput.value = "#ffffff";
+      dotTypeInput.value = "rounded";
+      cornerTypeInput.value = "extra-rounded";
+      currentLogoDataUrl = "";
+      logoInput.value = "";
+      logoStatus.textContent = "No logo selected";
+      clearLogoBtn.classList.add("hidden");
+      resetFormBtn.classList.add("hidden");
+      updateLivePreview();
+    }
+    resetFormBtn.addEventListener("click", resetCreatorForm);
 
-    loginForm.addEventListener("submit", async (e) => {
+    // Generate cached PNG data URL for table thumbnail
+    async function getThumbnailDataUrl(id, style) {
+      const sig = `${id}|${JSON.stringify(style || {})}`;
+      if (thumbCache.has(sig)) return thumbCache.get(sig);
+      if (!window.QRCodeStyling) return "";
+
+      const qr = new window.QRCodeStyling(getQrOptions(buildQrUrl(id), style, 160));
+      const blob = await qr.getRawData("png");
+      if (!blob) return "";
+
+      const dataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+      thumbCache.set(sig, dataUrl);
+      return dataUrl;
+    }
+
+    // Chart Tabs (By QR ID vs By Device Brand)
+    const tabChartQr = document.getElementById("tab-chart-qr");
+    const tabChartBrand = document.getElementById("tab-chart-brand");
+    const chartSubtitle = document.getElementById("chart-subtitle");
+    const brandLegendStrip = document.getElementById("brand-legend-strip");
+
+    tabChartQr.addEventListener("click", () => {
+      chartMode = "qr";
+      tabChartQr.classList.add("active");
+      tabChartBrand.classList.remove("active");
+      chartSubtitle.textContent = "Real-time scan distribution across your QR IDs.";
+      renderAll();
+    });
+
+    tabChartBrand.addEventListener("click", () => {
+      chartMode = "brand";
+      tabChartBrand.classList.add("active");
+      tabChartQr.classList.remove("active");
+      chartSubtitle.textContent = "Aggregated scans by mobile brand across all QR codes.";
+      renderAll();
+    });
+
+    // Chart.js Setup
+    function updateChart(rows, globalBrandsSorted) {
+      const ctx = document.getElementById("scans-chart");
+      if (!ctx || !window.Chart) return;
+
+      let labels = [];
+      let counts = [];
+      let colors = "#2563eb";
+
+      if (chartMode === "brand") {
+        const topBrands = globalBrandsSorted.slice(0, 10);
+        labels = topBrands.map(([b]) => b);
+        counts = topBrands.map(([, c]) => c);
+        colors = topBrands.map(([b]) => BRAND_META[b]?.color || "#2563eb");
+
+        brandLegendStrip.innerHTML = "";
+        if (topBrands.length > 0) {
+          topBrands.forEach(([b, c]) => brandLegendStrip.appendChild(getBrandBadgeElement(b, c)));
+          brandLegendStrip.classList.remove("hidden");
+        } else {
+          brandLegendStrip.classList.add("hidden");
+        }
+      } else {
+        const sorted = [...rows].sort((a, b) => b.count - a.count).slice(0, 10);
+        labels = sorted.map((r) => r.id);
+        counts = sorted.map((r) => r.count);
+        brandLegendStrip.classList.add("hidden");
+      }
+
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const gridColor = isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(15, 23, 42, 0.06)";
+      const tickColor = isDark ? "#94a3b8" : "#64748b";
+
+      if (!scansChart) {
+        scansChart = new window.Chart(ctx, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [{
+              label: "Total Scans",
+              data: counts,
+              backgroundColor: colors,
+              borderRadius: 6,
+              maxBarThickness: 38
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, ticks: { precision: 0, color: tickColor }, grid: { color: gridColor } },
+              x: { ticks: { color: tickColor }, grid: { display: false } }
+            }
+          }
+        });
+      } else {
+        scansChart.data.labels = labels;
+        scansChart.data.datasets[0].data = counts;
+        scansChart.data.datasets[0].backgroundColor = colors;
+        scansChart.options.scales.y.ticks.color = tickColor;
+        scansChart.options.scales.y.grid.color = gridColor;
+        scansChart.options.scales.x.ticks.color = tickColor;
+        scansChart.update();
+      }
+    }
+
+    function updateChartTheme() {
+      if (!scansChart) return;
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      scansChart.options.scales.y.ticks.color = isDark ? "#94a3b8" : "#64748b";
+      scansChart.options.scales.y.grid.color = isDark ? "rgba(148, 163, 184, 0.12)" : "rgba(15, 23, 42, 0.06)";
+      scansChart.options.scales.x.ticks.color = isDark ? "#94a3b8" : "#64748b";
+      scansChart.update();
+    }
+
+    // Merge Links + Scans and Render Dashboard
+    async function renderAll(flashedIds = new Set()) {
+      const allIds = new Set([...linksMap.keys(), ...scansMap.keys()]);
+      const combined = [];
+      const globalBrandTotals = new Map();
+
+      let activeCount = 0;
+      let totalScans = 0;
+      let latestTs = 0;
+      let latestStr = "—";
+
+      allIds.forEach((id) => {
+        const link = linksMap.get(id);
+        const scan = scansMap.get(id);
+        const isActive = link ? link.active !== false : false;
+        const count = scan?.count || 0;
+        const lastMs = scan?.lastScanned?.toMillis ? scan.lastScanned.toMillis() : 0;
+        const brandsObj = scan?.brands || {};
+
+        // Sort brands for this QR descending
+        const brandEntries = Object.entries(brandsObj)
+          .filter(([, v]) => typeof v === "number" && v > 0)
+          .sort((a, b) => b[1] - a[1]);
+
+        brandEntries.forEach(([b, c]) => {
+          globalBrandTotals.set(b, (globalBrandTotals.get(b) || 0) + c);
+        });
+
+        if (link && isActive) activeCount++;
+        totalScans += count;
+        if (lastMs > latestTs) {
+          latestTs = lastMs;
+          latestStr = format24h(scan.lastScanned);
+        }
+
+        combined.push({
+          id,
+          hasLink: Boolean(link),
+          url: link?.url || "",
+          active: isActive,
+          style: link?.style || {},
+          count,
+          brandEntries,
+          lastScanned: scan?.lastScanned || null,
+          lastMs
+        });
+      });
+
+      const globalBrandsSorted = [...globalBrandTotals.entries()].sort((a, b) => b[1] - a[1]);
+
+      // Update KPI Cards
+      document.getElementById("kpi-active").textContent = String(activeCount);
+      document.getElementById("kpi-scans").textContent = totalScans.toLocaleString();
+      document.getElementById("kpi-last").textContent = latestStr;
+
+      const kpiBrandEl = document.getElementById("kpi-top-brand");
+      kpiBrandEl.innerHTML = "";
+      if (globalBrandsSorted.length > 0) {
+        const [topBrand, topBrandCount] = globalBrandsSorted[0];
+        const meta = BRAND_META[topBrand] || BRAND_META["Other Mobile"];
+        const iconWrap = document.createElement("span");
+        iconWrap.style.display = "inline-flex";
+        iconWrap.style.width = "22px";
+        iconWrap.style.height = "22px";
+        iconWrap.innerHTML = meta.svg;
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = `${topBrand} (${topBrandCount})`;
+        kpiBrandEl.append(iconWrap, labelSpan);
+      } else {
+        kpiBrandEl.textContent = "—";
+      }
+
+      // Update Chart
+      updateChart(combined, globalBrandsSorted);
+
+      // Filter & Sort Table Rows
+      const query = searchInput.value.trim().toLowerCase();
+      const sortMode = sortSelect.value;
+
+      const filtered = combined.filter((item) => {
+        const matchesBrand = item.brandEntries.some(([b]) => b.toLowerCase().includes(query));
+        return item.id.toLowerCase().includes(query) || item.url.toLowerCase().includes(query) || matchesBrand;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortMode === "scans-desc") return b.count - a.count || a.id.localeCompare(b.id);
+        if (sortMode === "recent-scan") return b.lastMs - a.lastMs || a.id.localeCompare(b.id);
+        return a.id.localeCompare(b.id);
+      });
+
+      if (filtered.length === 0) {
+        masterTbody.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 42px 16px; color: var(--text-muted);">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity: 0.5; margin-bottom: 8px;">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                <path d="M14 14h3v3h-3zm4 0h3v7h-3zm-4 4h3v3h-3z"></path>
+              </svg>
+              <div style="font-weight: 600; color: var(--text-main);">No QR codes match your view</div>
+              <div style="font-size: 0.83rem; margin-top: 4px;">Create a new styled QR code on the top-left panel to get started.</div>
+            </td>
+          </tr>`;
+        return;
+      }
+
+      const rowElements = await Promise.all(filtered.map(async (item) => {
+        const tr = document.createElement("tr");
+        if (flashedIds.has(item.id)) tr.classList.add("row-flash");
+
+        // 1. QR Thumbnail
+        const tdQr = document.createElement("td");
+        const thumbBtn = document.createElement("button");
+        thumbBtn.type = "button";
+        thumbBtn.className = "qr-thumb-btn";
+        thumbBtn.title = "Click to enlarge or download";
+        const thumbUrl = await getThumbnailDataUrl(item.id, item.style);
+        if (thumbUrl) {
+          const img = document.createElement("img");
+          img.src = thumbUrl;
+          img.alt = item.id;
+          thumbBtn.appendChild(img);
+        }
+        thumbBtn.addEventListener("click", () => openQrModal(item.id, item.style));
+        tdQr.appendChild(thumbBtn);
+
+        // 2. QR ID
+        const tdId = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "id-badge mono";
+        badge.textContent = item.id;
+        tdId.appendChild(badge);
+
+        // 3. Destination URL
+        const tdUrl = document.createElement("td");
+        if (item.hasLink) {
+          const a = document.createElement("a");
+          a.href = item.url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.className = "dest-link mono";
+          a.textContent = item.url;
+          a.title = item.url;
+          tdUrl.appendChild(a);
+        } else {
+          const unlinked = document.createElement("span");
+          unlinked.className = "unlinked-badge";
+          unlinked.textContent = "Unlinked ID";
+          tdUrl.appendChild(unlinked);
+        }
+
+        // 4. Status Switch
+        const tdStatus = document.createElement("td");
+        if (item.hasLink) {
+          const swLabel = document.createElement("label");
+          swLabel.className = "switch";
+          swLabel.title = item.active ? "Active (click to pause)" : "Paused (click to activate)";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = item.active;
+          cb.addEventListener("change", async () => {
+            await setDoc(doc(db, "qr_links", item.id), {
+              active: cb.checked,
+              updatedAt: serverTimestamp()
+            }, { merge: true });
+            showToast(`"${item.id}" ${cb.checked ? "activated" : "paused"}.`, "success");
+          });
+          const slider = document.createElement("span");
+          slider.className = "slider";
+          swLabel.append(cb, slider);
+          tdStatus.appendChild(swLabel);
+        } else {
+          tdStatus.textContent = "—";
+        }
+
+        // 5. Total Scans
+        const tdScans = document.createElement("td");
+        const scanPill = document.createElement("span");
+        scanPill.className = "scan-pill mono";
+        scanPill.textContent = item.count.toLocaleString();
+        tdScans.appendChild(scanPill);
+
+        // 6. Device Brands with Icons
+        const tdDevices = document.createElement("td");
+        if (item.brandEntries.length > 0) {
+          const pillsWrap = document.createElement("div");
+          pillsWrap.className = "brand-pills";
+          item.brandEntries.forEach(([brand, bCount]) => {
+            pillsWrap.appendChild(getBrandBadgeElement(brand, bCount));
+          });
+          tdDevices.appendChild(pillsWrap);
+        } else {
+          tdDevices.style.color = "var(--text-muted)";
+          tdDevices.textContent = "—";
+        }
+
+        // 7. Last Scanned
+        const tdLast = document.createElement("td");
+        tdLast.className = "mono";
+        tdLast.style.fontSize = "0.8rem";
+        tdLast.style.color = "var(--text-muted)";
+        tdLast.textContent = format24h(item.lastScanned);
+
+        // 8. Actions
+        const tdActions = document.createElement("td");
+        const actWrap = document.createElement("div");
+        actWrap.className = "actions-cell";
+
+        const dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.className = "small success";
+        dlBtn.textContent = "QR / DL";
+        dlBtn.addEventListener("click", () => openQrModal(item.id, item.style));
+
+        const printBtn = document.createElement("button");
+        printBtn.type = "button";
+        printBtn.className = "small secondary";
+        printBtn.textContent = "Print Card";
+        printBtn.addEventListener("click", () => openPrintModal(item.id, item.style));
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "small secondary";
+        copyBtn.textContent = "Copy Link";
+        copyBtn.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(buildQrUrl(item.id));
+          showToast(`Copied redirect URL for "${item.id}"`, "success");
+        });
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "small secondary";
+        editBtn.textContent = item.hasLink ? "Edit" : "Assign URL";
+        editBtn.addEventListener("click", () => {
+          qrIdInput.value = item.id;
+          qrUrlInput.value = item.url || "";
+          qrActiveInput.checked = item.active;
+          dotColorInput.value = item.style?.dotColor || "#0f172a";
+          bgColorInput.value = item.style?.bgColor || "#ffffff";
+          dotTypeInput.value = item.style?.dotType || "rounded";
+          cornerTypeInput.value = item.style?.cornerType || "extra-rounded";
+          currentLogoDataUrl = item.style?.logoDataUrl || "";
+          if (currentLogoDataUrl) {
+            logoStatus.textContent = "Saved logo loaded";
+            clearLogoBtn.classList.remove("hidden");
+          } else {
+            logoStatus.textContent = "No logo selected";
+            clearLogoBtn.classList.add("hidden");
+          }
+          resetFormBtn.classList.remove("hidden");
+          updateLivePreview();
+          qrUrlInput.focus();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "small danger";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", async () => {
+          if (!confirm(`Delete "${item.id}" and reset its scan count?`)) return;
+          if (item.hasLink) await deleteDoc(doc(db, "qr_links", item.id));
+          if (scansMap.has(item.id)) await deleteDoc(doc(db, "qr_scans", item.id));
+          showToast(`Deleted "${item.id}".`);
+        });
+
+        actWrap.append(dlBtn, printBtn, copyBtn, editBtn, delBtn);
+        tdActions.appendChild(actWrap);
+
+        tr.append(tdQr, tdId, tdUrl, tdStatus, tdScans, tdDevices, tdLast, tdActions);
+        return tr;
+      }));
+
+      masterTbody.innerHTML = "";
+      rowElements.forEach((tr) => masterTbody.appendChild(tr));
+    }
+
+    searchInput.addEventListener("input", () => renderAll());
+    sortSelect.addEventListener("change", () => renderAll());
+
+    // Lightbox Modal Logic
+    const qrModal = document.getElementById("qr-modal");
+    function openQrModal(id, style) {
+      activeModalId = id;
+      const fullUrl = buildQrUrl(id);
+      document.getElementById("modal-title").textContent = `QR Code: ${id}`;
+      document.getElementById("modal-url").textContent = fullUrl;
+
+      const box = document.getElementById("modal-qr-container");
+      box.innerHTML = "";
+      activeModalQr = new window.QRCodeStyling(getQrOptions(fullUrl, style, 512));
+      activeModalQr.append(box);
+      qrModal.classList.remove("hidden");
+    }
+
+    document.getElementById("modal-dl-png").addEventListener("click", () => {
+      if (activeModalQr) activeModalQr.download({ name: `qr-${activeModalId}`, extension: "png" });
+    });
+
+    document.getElementById("modal-dl-svg").addEventListener("click", () => {
+      if (activeModalQr) activeModalQr.download({ name: `qr-${activeModalId}`, extension: "svg" });
+    });
+
+    document.getElementById("modal-copy-img").addEventListener("click", async () => {
+      if (!activeModalQr) return;
+      try {
+        const blob = await activeModalQr.getRawData("png");
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+        showToast("QR image copied to clipboard!", "success");
+      } catch {
+        showToast("Clipboard image copy unsupported in this browser—use Download PNG.");
+      }
+    });
+
+    document.getElementById("modal-close").addEventListener("click", () => qrModal.classList.add("hidden"));
+    qrModal.addEventListener("click", (e) => { if (e.target === qrModal) qrModal.classList.add("hidden"); });
+
+    // Printable Cut-Out Flyer Modal Logic
+    const printModal = document.getElementById("print-modal");
+    const printTitleInput = document.getElementById("print-title-input");
+    const printSubInput = document.getElementById("print-sub-input");
+
+    function openPrintModal(id, style) {
+      document.getElementById("print-card-id").textContent = `ID: ${id}`;
+      const wrap = document.getElementById("print-qr-container");
+      wrap.innerHTML = "";
+      const pQr = new window.QRCodeStyling(getQrOptions(buildQrUrl(id), style, 360));
+      pQr.append(wrap);
+      printModal.classList.remove("hidden");
+    }
+
+    printTitleInput.addEventListener("input", () => {
+      document.getElementById("print-card-title").textContent = printTitleInput.value || "Scan Me";
+    });
+    printSubInput.addEventListener("input", () => {
+      document.getElementById("print-card-sub").textContent = printSubInput.value;
+    });
+    document.getElementById("print-now-btn").addEventListener("click", () => window.print());
+    document.getElementById("print-modal-close").addEventListener("click", () => printModal.classList.add("hidden"));
+
+    // CSV Export (Includes Device Brand Breakdown)
+    document.getElementById("export-csv-btn").addEventListener("click", () => {
+      const allIds = new Set([...linksMap.keys(), ...scansMap.keys()]);
+      const rows = [["QR_ID", "Status", "Destination_URL", "Redirect_URL", "Total_Scans", "Device_Brands", "Last_Scanned_24h"]];
+
+      allIds.forEach((id) => {
+        const link = linksMap.get(id);
+        const scan = scansMap.get(id);
+        const status = link ? (link.active !== false ? "Active" : "Paused") : "Unlinked";
+        const brandSummary = Object.entries(scan?.brands || {})
+          .sort((a, b) => b[1] - a[1])
+          .map(([b, c]) => `${b}: ${c}`)
+          .join("; ");
+
+        rows.push([
+          id,
+          status,
+          link?.url || "",
+          buildQrUrl(id),
+          scan?.count || 0,
+          brandSummary,
+          format24h(scan?.lastScanned)
+        ]);
+      });
+
+      const csvContent = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      const today = new Date().toISOString().slice(0, 10);
+      a.download = `qr-analytics-${today}.csv`;
+      a.click();
+      showToast("Exported analytics CSV.", "success");
+    });
+
+    // Save Link & Style Form
+    document.getElementById("link-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const linkError = document.getElementById("link-error");
+      linkError.textContent = "";
+
+      const id = qrIdInput.value.trim();
+      const url = qrUrlInput.value.trim();
+
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+          linkError.textContent = "URL must start with http:// or https://";
+          return;
+        }
+
+        await setDoc(doc(db, "qr_links", id), {
+          url,
+          active: qrActiveInput.checked,
+          style: getCurrentFormStyle(),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+
+        showToast(`Saved QR code "${id}"!`, "success");
+        resetCreatorForm();
+      } catch (err) {
+        linkError.textContent = err.message;
+      }
+    });
+
+    // Authentication & Firestore Listeners
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const loginError = document.getElementById("login-error");
       loginError.textContent = "";
       try {
         await signInWithEmailAndPassword(
@@ -334,8 +1877,33 @@
       if (user) {
         loginView.classList.add("hidden");
         dashboardView.classList.remove("hidden");
-        listenToLinks();
-        listenToScans();
+        updateLivePreview();
+
+        unsubLinks = onSnapshot(collection(db, "qr_links"), (snap) => {
+          linksMap.clear();
+          snap.forEach((d) => linksMap.set(d.id, d.data()));
+          renderAll();
+        });
+
+        unsubScans = onSnapshot(collection(db, "qr_scans"), (snap) => {
+          const flashed = new Set();
+          scansMap.clear();
+          snap.forEach((d) => {
+            const data = d.data();
+            scansMap.set(d.id, data);
+            const newCount = data.count || 0;
+            const oldCount = previousCounts.get(d.id) || 0;
+
+            if (initialScansLoaded && newCount > oldCount) {
+              flashed.add(d.id);
+              showToast(`New scan on "${d.id}" (Total: ${newCount})`, "success");
+              pulseFavicon();
+            }
+            previousCounts.set(d.id, newCount);
+          });
+          initialScansLoaded = true;
+          renderAll(flashed);
+        });
       } else {
         loginView.classList.remove("hidden");
         dashboardView.classList.add("hidden");
@@ -343,166 +1911,6 @@
         if (unsubScans) unsubScans();
       }
     });
-
-    linkForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      linkError.textContent = "";
-      const id = qrIdInput.value.trim();
-      const url = qrUrlInput.value.trim();
-
-      try {
-        const parsed = new URL(url);
-        if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-          linkError.textContent = "URL must start with http:// or https://";
-          return;
-        }
-        await setDoc(doc(db, "qr_links", id), {
-          url,
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-
-        qrIdInput.value = "";
-        qrUrlInput.value = "";
-        updateUrlPreview();
-      } catch (err) {
-        linkError.textContent = err.message;
-      }
-    });
-
-    function listenToLinks() {
-      unsubLinks = onSnapshot(collection(db, "qr_links"), (snapshot) => {
-        if (snapshot.empty) {
-          linksBody.innerHTML = '<tr><td colspan="4">No destination links saved yet. Add one above.</td></tr>';
-          return;
-        }
-
-        linksBody.innerHTML = "";
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          const fullQrUrl = buildQrUrl(docSnap.id);
-          const qrDataUrl = generateQrDataUrl(fullQrUrl);
-          const row = document.createElement("tr");
-
-          // 1. Auto-generated QR Code Thumbnail
-          const qrCell = document.createElement("td");
-          if (qrDataUrl) {
-            const img = document.createElement("img");
-            img.src = qrDataUrl;
-            img.alt = `QR code for ${docSnap.id}`;
-            img.className = "qr-thumb";
-            qrCell.appendChild(img);
-          }
-
-          // 2. QR ID
-          const idCell = document.createElement("td");
-          const strong = document.createElement("strong");
-          strong.textContent = docSnap.id;
-          idCell.appendChild(strong);
-
-          // 3. Destination URL
-          const urlCell = document.createElement("td");
-          urlCell.textContent = data.url || "";
-
-          // 4. Actions
-          const actionCell = document.createElement("td");
-          const actionsDiv = document.createElement("div");
-          actionsDiv.className = "actions";
-
-          const downloadBtn = document.createElement("button");
-          downloadBtn.className = "small success";
-          downloadBtn.textContent = "Download QR";
-          downloadBtn.addEventListener("click", () => {
-            const freshDataUrl = qrDataUrl || generateQrDataUrl(fullQrUrl);
-            if (!freshDataUrl) {
-              alert("Unable to generate QR image. Please refresh the page and try again.");
-              return;
-            }
-            const a = document.createElement("a");
-            a.href = freshDataUrl;
-            a.download = `qr-${docSnap.id}.png`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-          });
-
-          const copyBtn = document.createElement("button");
-          copyBtn.className = "small";
-          copyBtn.textContent = "Copy URL";
-          copyBtn.addEventListener("click", async () => {
-            await navigator.clipboard.writeText(fullQrUrl);
-            copyBtn.textContent = "Copied!";
-            setTimeout(() => (copyBtn.textContent = "Copy URL"), 1500);
-          });
-
-          const editBtn = document.createElement("button");
-          editBtn.className = "small secondary";
-          editBtn.textContent = "Edit";
-          editBtn.addEventListener("click", () => {
-            qrIdInput.value = docSnap.id;
-            qrUrlInput.value = data.url || "";
-            updateUrlPreview();
-            qrUrlInput.focus();
-          });
-
-          const delBtn = document.createElement("button");
-          delBtn.className = "small danger";
-          delBtn.textContent = "Delete";
-          delBtn.addEventListener("click", async () => {
-            if (confirm(`Delete destination link for "${docSnap.id}"?`)) {
-              await deleteDoc(doc(db, "qr_links", docSnap.id));
-            }
-          });
-
-          actionsDiv.append(downloadBtn, copyBtn, editBtn, delBtn);
-          actionCell.appendChild(actionsDiv);
-
-          row.append(qrCell, idCell, urlCell, actionCell);
-          linksBody.appendChild(row);
-        });
-      });
-    }
-
-    function listenToScans() {
-      unsubScans = onSnapshot(collection(db, "qr_scans"), (snapshot) => {
-        if (snapshot.empty) {
-          statsBody.innerHTML = '<tr><td colspan="4">No scans recorded yet.</td></tr>';
-          return;
-        }
-
-        statsBody.innerHTML = "";
-        snapshot.forEach((docSnap) => {
-          const data = docSnap.data();
-          const lastDate = data.lastScanned ? data.lastScanned.toDate().toLocaleString() : "—";
-
-          const row = document.createElement("tr");
-
-          const idCell = document.createElement("td");
-          const strong = document.createElement("strong");
-          strong.textContent = docSnap.id;
-          idCell.appendChild(strong);
-
-          const countCell = document.createElement("td");
-          countCell.textContent = String(data.count || 0);
-
-          const dateCell = document.createElement("td");
-          dateCell.textContent = lastDate;
-
-          const actionCell = document.createElement("td");
-          const resetBtn = document.createElement("button");
-          resetBtn.className = "small danger";
-          resetBtn.textContent = "Reset";
-          resetBtn.addEventListener("click", async () => {
-            if (confirm(`Reset scan counter for "${docSnap.id}"?`)) {
-              await deleteDoc(doc(db, "qr_scans", docSnap.id));
-            }
-          });
-          actionCell.appendChild(resetBtn);
-
-          row.append(idCell, countCell, dateCell, actionCell);
-          statsBody.appendChild(row);
-        });
-      });
-    }
   </script>
 </body>
 </html>
