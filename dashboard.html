@@ -644,45 +644,6 @@
       height: 216px !important;
     }
 
-    /* Printable Cut-Out Flyer Card */
-    .flyer-preview {
-      background: #ffffff;
-      color: #0f172a;
-      border: 2px dashed #94a3b8;
-      border-radius: 12px;
-      padding: 24px 20px;
-      margin: 14px auto;
-      max-width: 300px;
-      text-align: center;
-    }
-
-    .flyer-preview h3 {
-      margin: 0 0 6px;
-      font-size: 1.35rem;
-      color: #0f172a;
-    }
-
-    .flyer-preview p {
-      margin: 0 0 12px;
-      font-size: 0.85rem;
-      color: #475569;
-    }
-
-    .flyer-qr-wrap {
-      width: 190px;
-      height: 190px;
-      margin: 0 auto 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .flyer-qr-wrap canvas,
-    .flyer-qr-wrap img {
-      width: 190px !important;
-      height: 190px !important;
-    }
-
     /* Toast Notifications */
     #toast-container {
       position: fixed;
@@ -715,20 +676,122 @@
 
     .error-msg { color: var(--danger); font-size: 0.84rem; margin-top: 8px; }
 
-    /* Print Media Query: Ink-Saving Cut-Out Card Only */
+    /* Dedicated A4 Print Sheet (Hidden on Screen) */
+    #print-sheet {
+      display: none;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+
     @media print {
-      body * { visibility: hidden !important; }
-      #print-area, #print-area * { visibility: visible !important; }
-      #print-area {
-        position: fixed;
-        left: 50%;
-        top: 50%;
-        transform: translate(-50%, -50%);
-        width: 320px;
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
         background: #ffffff !important;
-        color: #000000 !important;
-        border: 2px dashed #64748b !important;
-        box-shadow: none !important;
+        height: 274mm !important;
+        overflow: hidden !important;
+      }
+
+      #dashboard-view,
+      #login-view,
+      .modal-backdrop,
+      #toast-container {
+        display: none !important;
+      }
+
+      #print-sheet {
+        display: grid !important;
+        width: 100%;
+        height: 274mm;
+        background: #ffffff !important;
+        box-sizing: border-box;
+      }
+
+      #print-sheet.layout-1 {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr;
+        gap: 0;
+      }
+      #print-sheet.layout-1 .print-card { padding: 14mm; }
+      #print-sheet.layout-1 .print-card-title { font-size: 26pt; margin-bottom: 4mm; }
+      #print-sheet.layout-1 .print-card-qr { width: 115mm; height: 115mm; }
+      #print-sheet.layout-1 .print-card-sub { font-size: 14pt; margin-top: 4mm; }
+
+      #print-sheet.layout-2 {
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(2, 1fr);
+        gap: 8mm;
+      }
+      #print-sheet.layout-2 .print-card { padding: 8mm; }
+      #print-sheet.layout-2 .print-card-title { font-size: 20pt; margin-bottom: 3mm; }
+      #print-sheet.layout-2 .print-card-qr { width: 72mm; height: 72mm; }
+      #print-sheet.layout-2 .print-card-sub { font-size: 12pt; margin-top: 3mm; }
+
+      #print-sheet.layout-4 {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 8mm;
+      }
+      #print-sheet.layout-4 .print-card { padding: 6mm; }
+      #print-sheet.layout-4 .print-card-title { font-size: 16pt; margin-bottom: 2.5mm; }
+      #print-sheet.layout-4 .print-card-qr { width: 62mm; height: 62mm; }
+      #print-sheet.layout-4 .print-card-sub { font-size: 10.5pt; margin-top: 2.5mm; }
+
+      #print-sheet.layout-6 {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 6mm;
+      }
+      #print-sheet.layout-6 .print-card { padding: 4mm; }
+      #print-sheet.layout-6 .print-card-title { font-size: 13pt; margin-bottom: 2mm; }
+      #print-sheet.layout-6 .print-card-qr { width: 46mm; height: 46mm; }
+      #print-sheet.layout-6 .print-card-sub { font-size: 9.5pt; margin-top: 2mm; }
+
+      #print-sheet.layout-9 {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(3, 1fr);
+        gap: 5mm;
+      }
+      #print-sheet.layout-9 .print-card { padding: 3.5mm; }
+      #print-sheet.layout-9 .print-card-title { font-size: 11.5pt; margin-bottom: 1.5mm; }
+      #print-sheet.layout-9 .print-card-qr { width: 40mm; height: 40mm; }
+      #print-sheet.layout-9 .print-card-sub { font-size: 8.5pt; margin-top: 1.5mm; }
+
+      .print-card {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1.5pt dashed #64748b !important;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        box-sizing: border-box;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        overflow: hidden;
+      }
+
+      .print-card-title {
+        margin: 0;
+        font-weight: 700;
+        color: #0f172a !important;
+        line-height: 1.2;
+      }
+
+      .print-card-qr {
+        object-fit: contain;
+        display: block;
+      }
+
+      .print-card-sub {
+        margin: 0;
+        color: #475569 !important;
+        line-height: 1.25;
       }
     }
 
@@ -842,6 +905,17 @@
               <div>
                 <label for="qr-url">Destination URL</label>
                 <input type="url" id="qr-url" required placeholder="https://example.com/menu">
+              </div>
+            </div>
+
+            <div class="form-row-2">
+              <div>
+                <label for="qr-banner-title">Event / Banner Title <span style="color: var(--text-muted); font-weight: 400;">(optional)</span></label>
+                <input type="text" id="qr-banner-title" placeholder="e.g. Welcome to Open Day 2026">
+              </div>
+              <div>
+                <label for="qr-banner-sub">Welcome Message <span style="color: var(--text-muted); font-weight: 400;">(optional)</span></label>
+                <input type="text" id="qr-banner-sub" placeholder="e.g. Thanks for scanning! Loading...">
               </div>
             </div>
 
@@ -977,37 +1051,45 @@
     </div>
   </div>
 
-  <!-- Print Flyer Modal -->
+  <!-- Print Setup Modal (A4 Grid, No Preview) -->
   <div id="print-modal" class="modal-backdrop hidden">
-    <div class="modal-card" style="max-width: 460px;">
-      <h3 style="margin: 0 0 12px;">Printable Cut-Out Card</h3>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: left; margin-bottom: 10px;">
-        <div>
-          <label for="print-title-input">Headline</label>
-          <input type="text" id="print-title-input" value="Scan Me">
-        </div>
-        <div>
-          <label for="print-sub-input">Subtitle</label>
-          <input type="text" id="print-sub-input" value="Point your camera here">
-        </div>
+    <div class="modal-card" style="max-width: 420px; text-align: left;">
+      <h3 style="margin: 0 0 4px;">Print Cut-Out Cards (A4)</h3>
+      <p class="card-sub" style="margin-bottom: 16px;">Configure handout text and cards per A4 page.</p>
+
+      <div style="margin-bottom: 12px;">
+        <label for="print-title-input">Headline</label>
+        <input type="text" id="print-title-input" value="Scan Me" placeholder="e.g. Scan for Menu">
       </div>
 
-      <div id="print-area" class="flyer-preview">
-        <h3 id="print-card-title">Scan Me</h3>
-        <p id="print-card-sub">Point your camera here</p>
-        <div id="print-qr-container" class="flyer-qr-wrap"></div>
-        <div id="print-card-id" class="mono" style="font-size: 0.75rem; color: #64748b;"></div>
+      <div style="margin-bottom: 12px;">
+        <label for="print-sub-input">Subtitle</label>
+        <input type="text" id="print-sub-input" value="Point your camera here" placeholder="e.g. Open your phone camera">
       </div>
 
-      <div style="display: flex; gap: 8px; margin-top: 14px;">
-        <button type="button" id="print-now-btn" class="success" style="flex: 1;">Print Card</button>
-        <button type="button" id="print-modal-close" class="secondary" style="flex: 1;">Close</button>
+      <div style="margin-bottom: 18px;">
+        <label for="print-count-select">Cards per A4 Page</label>
+        <select id="print-count-select">
+          <option value="1">1 card per page (1 × 1 Large)</option>
+          <option value="2">2 cards per page (1 × 2 Half-Page)</option>
+          <option value="4" selected>4 cards per page (2 × 2 Quarter-Page)</option>
+          <option value="6">6 cards per page (2 × 3 Medium)</option>
+          <option value="9">9 cards per page (3 × 3 Compact)</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 8px;">
+        <button type="button" id="print-now-btn" class="success" style="flex: 1;">Print</button>
+        <button type="button" id="print-modal-close" class="secondary" style="flex: 1;">Cancel</button>
       </div>
     </div>
   </div>
 
   <!-- Toast Container -->
   <div id="toast-container"></div>
+
+  <!-- Dedicated Single-Page A4 Print Container -->
+  <div id="print-sheet"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
@@ -1040,6 +1122,7 @@
     let currentLogoDataUrl = "";
     let activeModalQr = null;
     let activeModalId = "";
+    let activePrintConfig = null;
     let scansChart = null;
     let chartMode = "qr"; // "qr" | "brand"
     let unsubLinks = null;
@@ -1050,6 +1133,8 @@
     const dashboardView = document.getElementById("dashboard-view");
     const qrIdInput = document.getElementById("qr-id");
     const qrUrlInput = document.getElementById("qr-url");
+    const qrBannerTitleInput = document.getElementById("qr-banner-title");
+    const qrBannerSubInput = document.getElementById("qr-banner-sub");
     const qrActiveInput = document.getElementById("qr-active");
     const dotColorInput = document.getElementById("dot-color");
     const bgColorInput = document.getElementById("bg-color");
@@ -1317,6 +1402,8 @@
     function resetCreatorForm() {
       qrIdInput.value = "";
       qrUrlInput.value = "";
+      qrBannerTitleInput.value = "";
+      qrBannerSubInput.value = "";
       qrActiveInput.checked = true;
       dotColorInput.value = "#0f172a";
       bgColorInput.value = "#ffffff";
@@ -1487,6 +1574,8 @@
           id,
           hasLink: Boolean(link),
           url: link?.url || "",
+          bannerTitle: link?.bannerTitle || "",
+          bannerSub: link?.bannerSub || "",
           active: isActive,
           style: link?.style || {},
           count,
@@ -1686,6 +1775,8 @@
         editBtn.addEventListener("click", () => {
           qrIdInput.value = item.id;
           qrUrlInput.value = item.url || "";
+          qrBannerTitleInput.value = item.bannerTitle || "";
+          qrBannerSubInput.value = item.bannerSub || "";
           qrActiveInput.checked = item.active;
           dotColorInput.value = item.style?.dotColor || "#0f172a";
           bgColorInput.value = item.style?.bgColor || "#ffffff";
@@ -1767,28 +1858,78 @@
     document.getElementById("modal-close").addEventListener("click", () => qrModal.classList.add("hidden"));
     qrModal.addEventListener("click", (e) => { if (e.target === qrModal) qrModal.classList.add("hidden"); });
 
-    // Printable Cut-Out Flyer Modal Logic
+    // Printable Cut-Out Cards Setup Modal (Single-Page A4 Grid, No Preview)
     const printModal = document.getElementById("print-modal");
     const printTitleInput = document.getElementById("print-title-input");
     const printSubInput = document.getElementById("print-sub-input");
+    const printCountSelect = document.getElementById("print-count-select");
+    const printSheet = document.getElementById("print-sheet");
 
     function openPrintModal(id, style) {
-      document.getElementById("print-card-id").textContent = `ID: ${id}`;
-      const wrap = document.getElementById("print-qr-container");
-      wrap.innerHTML = "";
-      const pQr = new window.QRCodeStyling(getQrOptions(buildQrUrl(id), style, 360));
-      pQr.append(wrap);
+      activePrintConfig = { id, style };
       printModal.classList.remove("hidden");
     }
 
-    printTitleInput.addEventListener("input", () => {
-      document.getElementById("print-card-title").textContent = printTitleInput.value || "Scan Me";
+    document.getElementById("print-now-btn").addEventListener("click", async () => {
+      if (!activePrintConfig || !window.QRCodeStyling) return;
+
+      const count = Number(printCountSelect.value) || 4;
+      const headline = printTitleInput.value.trim();
+      const subtitle = printSubInput.value.trim();
+
+      // Render high-res QR once as a crisp <img> data URL so every cloned card prints cleanly
+      const qr = new window.QRCodeStyling(
+        getQrOptions(buildQrUrl(activePrintConfig.id), activePrintConfig.style, 512)
+      );
+      const blob = await qr.getRawData("png");
+      if (!blob) return;
+
+      const qrDataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+
+      printSheet.className = `layout-${count}`;
+      printSheet.innerHTML = "";
+
+      const decodePromises = [];
+
+      for (let i = 0; i < count; i++) {
+        const card = document.createElement("div");
+        card.className = "print-card";
+
+        if (headline) {
+          const h3 = document.createElement("h3");
+          h3.className = "print-card-title";
+          h3.textContent = headline;
+          card.appendChild(h3);
+        }
+
+        const img = document.createElement("img");
+        img.className = "print-card-qr";
+        img.src = qrDataUrl;
+        img.alt = "QR Code";
+        card.appendChild(img);
+        if (img.decode) decodePromises.push(img.decode().catch(() => {}));
+
+        if (subtitle) {
+          const p = document.createElement("p");
+          p.className = "print-card-sub";
+          p.textContent = subtitle;
+          card.appendChild(p);
+        }
+
+        printSheet.appendChild(card);
+      }
+
+      await Promise.all(decodePromises);
+      printModal.classList.add("hidden");
+      window.print();
     });
-    printSubInput.addEventListener("input", () => {
-      document.getElementById("print-card-sub").textContent = printSubInput.value;
-    });
-    document.getElementById("print-now-btn").addEventListener("click", () => window.print());
+
     document.getElementById("print-modal-close").addEventListener("click", () => printModal.classList.add("hidden"));
+    printModal.addEventListener("click", (e) => { if (e.target === printModal) printModal.classList.add("hidden"); });
 
     // CSV Export (Includes Device Brand Breakdown)
     document.getElementById("export-csv-btn").addEventListener("click", () => {
@@ -1843,6 +1984,8 @@
 
         await setDoc(doc(db, "qr_links", id), {
           url,
+          bannerTitle: qrBannerTitleInput.value.trim(),
+          bannerSub: qrBannerSubInput.value.trim(),
           active: qrActiveInput.checked,
           style: getCurrentFormStyle(),
           updatedAt: serverTimestamp()
