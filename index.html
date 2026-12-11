@@ -79,6 +79,29 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Optional Event / Welcome Banner */
+    .event-banner {
+      margin-bottom: 18px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid var(--border);
+    }
+
+    .event-banner-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.3;
+    }
+
+    .event-banner-sub {
+      margin-top: 3px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
     /* Animated QR Scanner Emblem */
     .scanner-box {
       position: relative;
@@ -148,7 +171,7 @@
       font-weight: 600;
     }
 
-    /* Progress Bar synced to fallback timeout */
+    /* Progress Bar synced to 5-second display duration */
     .progress-track {
       width: 100%;
       height: 5px;
@@ -229,9 +252,11 @@
       appId: "1:93724405762:web:64af587c972f01d6fdf71b"
     };
 
-    // 2. Customize your organizer label, main fallback homepage, and timers
+    // 2. Customize your organizer label, main fallback homepage, default banner, and timers
     const ORGANIZER_LABEL = "SABAR ITU INDAH!";
     const MAIN_HOME_URL = "https://sites.google.com/view/eportfolio-ipgktb-prappki-2026/";
+    const DEFAULT_EVENT_TITLE = "";
+    const DEFAULT_EVENT_SUB = "";
     const COOLDOWN_SECONDS = 30;
     const DISPLAY_DURATION_MS = 5000; // How long visitors see the redirect screen (5s)
     const REDIRECT_TIMEOUT_MS = 6500; // Safety fallback if network is slow (6.5s)
@@ -243,6 +268,9 @@
     const qrId = (params.get("id") || "").trim();
 
     // UI Elements
+    const eventBanner = document.getElementById("event-banner");
+    const eventBannerTitle = document.getElementById("event-banner-title");
+    const eventBannerSub = document.getElementById("event-banner-sub");
     const scannerBox = document.getElementById("scanner-box");
     const laserLine = document.getElementById("laser-line");
     const iconQr = document.getElementById("icon-qr");
@@ -255,6 +283,26 @@
     const brandLabel = document.getElementById("brand-label");
 
     if (brandLabel) brandLabel.textContent = ORGANIZER_LABEL;
+
+    function renderEventBanner(title, sub) {
+      const cleanTitle = (title || DEFAULT_EVENT_TITLE || "").trim();
+      const cleanSub = (sub || DEFAULT_EVENT_SUB || "").trim();
+
+      if (!cleanTitle && !cleanSub) {
+        eventBanner.classList.add("hidden");
+        return;
+      }
+
+      eventBannerTitle.textContent = cleanTitle;
+      eventBannerTitle.classList.toggle("hidden", !cleanTitle);
+
+      eventBannerSub.textContent = cleanSub;
+      eventBannerSub.classList.toggle("hidden", !cleanSub);
+
+      eventBanner.classList.remove("hidden");
+    }
+
+    renderEventBanner("", "");
 
     function isSafeUrl(url) {
       try {
@@ -279,8 +327,15 @@
       return div.innerHTML;
     }
 
+    function showFallbackRedirectButton(url) {
+      actionBtn.textContent = "Tap here if not redirected";
+      actionBtn.href = url;
+      actionBtn.classList.remove("hidden", "secondary");
+    }
+
     function showStatusScreen(type, title, message, buttonText, buttonUrl) {
       document.title = title;
+      eventBanner.classList.add("hidden");
       laserLine.classList.add("hidden");
       progressTrack.classList.add("hidden");
       iconQr.classList.add("hidden");
@@ -428,14 +483,13 @@
         targetUrl = data.url;
         const cleanHost = getDisplayHost(targetUrl);
 
+        renderEventBanner(data.bannerTitle, data.bannerSub);
         statusTitle.textContent = "Redirecting...";
         statusSubtitle.innerHTML = `Taking you to <span class="domain-pill">${escapeHtml(cleanHost)}</span>`;
-        actionBtn.textContent = "Continue Now";
-        actionBtn.href = targetUrl;
-        actionBtn.classList.remove("hidden", "secondary");
 
         // Safety fallback timer
         fallbackTimer = setTimeout(() => {
+          showFallbackRedirectButton(targetUrl);
           window.location.replace(targetUrl);
         }, REDIRECT_TIMEOUT_MS);
 
@@ -459,12 +513,14 @@
         }
 
         clearTimeout(fallbackTimer);
+        showFallbackRedirectButton(targetUrl);
         window.location.replace(targetUrl);
       } catch (err) {
         console.error("Redirect/tracking error:", err);
         if (fallbackTimer) clearTimeout(fallbackTimer);
 
         if (targetUrl) {
+          showFallbackRedirectButton(targetUrl);
           window.location.replace(targetUrl);
         } else {
           showStatusScreen(
@@ -484,6 +540,12 @@
 <body>
 
   <main class="card">
+    <!-- Optional Event / Welcome Banner -->
+    <div id="event-banner" class="event-banner hidden">
+      <div id="event-banner-title" class="event-banner-title"></div>
+      <div id="event-banner-sub" class="event-banner-sub"></div>
+    </div>
+
     <div id="scanner-box" class="scanner-box">
       <div id="laser-line" class="laser-line"></div>
 
@@ -522,7 +584,11 @@
 
   <div class="brand-footer">
     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>
+      <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+      <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+      <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+      <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+      <path d="M7.828 13.07A3 3 0 0 1 12 8.764a3 3 0 0 1 4.172 4.306l-3.447 3.62a1 1 0 0 1-1.449 0z"/>
     </svg>
     <span id="brand-label">SABAR ITU INDAH!</span>
   </div>
