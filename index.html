@@ -163,7 +163,7 @@
       width: 0%;
       background: var(--primary);
       border-radius: 999px;
-      animation: fillProgress 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: fillProgress 5s linear forwards;
     }
 
     @keyframes fillProgress {
@@ -229,11 +229,12 @@
       appId: "1:93724405762:web:64af587c972f01d6fdf71b"
     };
 
-    // 2. Customize your organizer label, main fallback homepage, and cooldown (seconds)
-    const ORGANIZER_LABEL = "Verified QR Link";
-    const MAIN_HOME_URL = "https://example.com";
+    // 2. Customize your organizer label, main fallback homepage, and timers
+    const ORGANIZER_LABEL = "AMIRUL ASHRAF";
+    const MAIN_HOME_URL = "https://sites.google.com/view/eportfolio-ipgktb-prappki-2026/";
     const COOLDOWN_SECONDS = 30;
-    const REDIRECT_TIMEOUT_MS = 1500;
+    const DISPLAY_DURATION_MS = 5000; // How long visitors see the redirect screen (5s)
+    const REDIRECT_TIMEOUT_MS = 6500; // Safety fallback if network is slow (6.5s)
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
@@ -272,14 +273,12 @@
       }
     }
 
-    // Escape helper for dynamic hostnames
     function escapeHtml(str) {
       const div = document.createElement("div");
       div.textContent = str;
       return div.innerHTML;
     }
 
-    // Show dedicated Paused or Not Found status card
     function showStatusScreen(type, title, message, buttonText, buttonUrl) {
       document.title = title;
       laserLine.classList.add("hidden");
@@ -306,7 +305,6 @@
       }
     }
 
-    // Check 30-second refresh/double-scan cooldown in sessionStorage
     function isOnCooldown(id) {
       try {
         const key = `qr_scan_ts_${id}`;
@@ -321,11 +319,10 @@
       try {
         sessionStorage.setItem(`qr_scan_ts_${id}`, String(Date.now()));
       } catch {
-        // Ignore if sessionStorage is disabled in private mode
+        // Ignore if sessionStorage is disabled
       }
     }
 
-    // Identify mobile brand (Apple, Samsung, Huawei, Honor, Xiaomi, OPPO, Vivo, Realme, OnePlus, Google Pixel, etc.)
     function classifyBrandString(raw) {
       const s = (raw || "").toLowerCase();
       if (!s) return "";
@@ -350,17 +347,11 @@
 
     async function detectDeviceBrand() {
       const ua = navigator.userAgent || "";
+      if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return "Apple";
 
-      // 1. Check iPadOS requesting desktop site (reports Macintosh + touch points)
-      if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) {
-        return "Apple";
-      }
-
-      // 2. Check standard User-Agent string first
       const uaBrand = classifyBrandString(ua);
       if (uaBrand) return uaBrand;
 
-      // 3. Query Chromium High-Entropy Client Hints (bypasses Android UA model freeze)
       if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === "function") {
         try {
           const hints = await Promise.race([
@@ -374,13 +365,14 @@
         }
       }
 
-      // 4. Fallback to generic Mobile vs Desktop
       const isMobile = /Android|webOS|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i.test(ua) ||
                        Boolean(navigator.userAgentData?.mobile);
       return isMobile ? "Other Mobile" : "Desktop";
     }
 
     async function trackAndRedirect() {
+      const pageStart = Date.now();
+
       if (!qrId) {
         showStatusScreen(
           "not-found",
@@ -411,7 +403,6 @@
 
         const data = linkSnap.data();
 
-        // Handle Paused status from Dashboard
         if (data.active === false) {
           showStatusScreen(
             "paused",
@@ -437,19 +428,18 @@
         targetUrl = data.url;
         const cleanHost = getDisplayHost(targetUrl);
 
-        // Update card UI with destination domain + manual button for in-app browsers
         statusTitle.textContent = "Redirecting...";
         statusSubtitle.innerHTML = `Taking you to <span class="domain-pill">${escapeHtml(cleanHost)}</span>`;
-        actionBtn.textContent = "Tap here if not redirected";
+        actionBtn.textContent = "Continue Now";
         actionBtn.href = targetUrl;
         actionBtn.classList.remove("hidden", "secondary");
 
-        // Safety fallback timer so slow networks still redirect promptly
+        // Safety fallback timer
         fallbackTimer = setTimeout(() => {
           window.location.replace(targetUrl);
         }, REDIRECT_TIMEOUT_MS);
 
-        // Log scan + mobile brand unless within 30s refresh cooldown
+        // Log scan immediately so it registers even if the user leaves before 5s
         if (!isOnCooldown(qrId)) {
           const brand = await detectDeviceBrand();
           await setDoc(doc(db, "qr_scans", qrId), {
@@ -460,6 +450,12 @@
             }
           }, { merge: true });
           markScanned(qrId);
+        }
+
+        // Wait for the remainder of the 5-second display duration
+        const elapsed = Date.now() - pageStart;
+        if (elapsed < DISPLAY_DURATION_MS) {
+          await new Promise((resolve) => setTimeout(resolve, DISPLAY_DURATION_MS - elapsed));
         }
 
         clearTimeout(fallbackTimer);
@@ -525,10 +521,14 @@
   </main>
 
   <div class="brand-footer">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+      <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+      <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+      <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+      <path d="M7.828 13.07A3 3 0 0 1 12 8.764a3 3 0 0 1 4.172 4.306l-3.447 3.62a1 1 0 0 1-1.449 0z"/>
     </svg>
-    <span id="brand-label">Verified QR Link</span>
+    <span id="brand-label">AMIRUL ASHRAF</span>
   </div>
 
 </body>
