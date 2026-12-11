@@ -4,42 +4,256 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Redirecting...</title>
+
+  <!-- Zero-file inline SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Crect x='12' y='12' width='16' height='16' rx='3' fill='none' stroke='white' stroke-width='4'/%3E%3Crect x='18' y='18' width='4' height='4' fill='white'/%3E%3Crect x='36' y='12' width='16' height='16' rx='3' fill='none' stroke='white' stroke-width='4'/%3E%3Crect x='42' y='18' width='4' height='4' fill='white'/%3E%3Crect x='12' y='36' width='16' height='16' rx='3' fill='none' stroke='white' stroke-width='4'/%3E%3Crect x='18' y='42' width='4' height='4' fill='white'/%3E%3Cpath d='M36 36h6v6h-6zm10 0h6v10h-6zm-10 10h10v6H36zm12 4h4v2h-4z' fill='white'/%3E%3C/svg%3E">
+
   <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --dot-color: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-page: #0b1120;
+        --bg-card: #111827;
+        --text-main: #f8fafc;
+        --text-muted: #94a3b8;
+        --border: #1e293b;
+        --dot-color: #1e293b;
+        --primary: #3b82f6;
+        --primary-hover: #60a5fa;
+        --primary-soft: rgba(59, 130, 246, 0.16);
+        --warning: #fbbf24;
+        --warning-soft: rgba(245, 158, 11, 0.16);
+        --danger: #f87171;
+        --danger-soft: rgba(239, 68, 68, 0.16);
+        --shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      min-height: 100vh;
       display: flex;
+      flex-direction: column;
       justify-content: center;
       align-items: center;
-      height: 100vh;
-      margin: 0;
-      background: #f8f9fa;
-      color: #495057;
+      padding: 20px;
+      background-color: var(--bg-page);
+      background-image: radial-gradient(var(--dot-color) 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+      color: var(--text-main);
     }
+
+    .card {
+      width: 100%;
+      max-width: 390px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      animation: cardEnter 0.25s ease-out;
+    }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Animated QR Scanner Emblem */
+    .scanner-box {
+      position: relative;
+      width: 76px;
+      height: 76px;
+      margin: 0 auto 20px;
+      border-radius: 18px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .scanner-box.paused {
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .scanner-box.not-found {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .laser-line {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      height: 2.5px;
+      border-radius: 999px;
+      background: var(--primary);
+      box-shadow: 0 0 10px var(--primary);
+      animation: laserSweep 1.35s ease-in-out infinite;
+    }
+
+    @keyframes laserSweep {
+      0%, 100% { top: 14px; opacity: 0.85; }
+      50% { top: 60px; opacity: 1; }
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .domain-pill {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 9px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    /* Progress Bar synced to fallback timeout */
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 22px 0 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: 999px;
+      animation: fillProgress 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fillProgress {
+      from { width: 8%; }
+      to { width: 100%; }
+    }
+
+    /* Fallback / Action Button */
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 20px;
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .action-btn:hover { background: var(--primary-hover); }
+
+    .action-btn.secondary {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .brand-footer {
+      margin-top: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      opacity: 0.85;
+    }
+
+    .hidden { display: none !important; }
   </style>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
     import {
       getFirestore, doc, getDoc, setDoc, increment, serverTimestamp
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-    // 1. Replace with your Firebase project's config
+    // 1. Firebase configuration
     const firebaseConfig = {
       apiKey: "AIzaSyDeSJtnJaf-FBGa6VojjX0KbITThsdA0xk",
-    authDomain: "qr-tracking-90b2d.firebaseapp.com",
-    projectId: "qr-tracking-90b2d",
-    storageBucket: "qr-tracking-90b2d.firebasestorage.app",
-    messagingSenderId: "93724405762",
-    appId: "1:93724405762:web:64af587c972f01d6fdf71b"
+      authDomain: "qr-tracking-90b2d.firebaseapp.com",
+      projectId: "qr-tracking-90b2d",
+      storageBucket: "qr-tracking-90b2d.firebasestorage.app",
+      messagingSenderId: "93724405762",
+      appId: "1:93724405762:web:64af587c972f01d6fdf71b"
     };
 
-    // 2. Fallback URL if an unknown or empty ?id= is visited
-    const FALLBACK_URL = "https://example.com";
+    // 2. Customize your organizer label, main fallback homepage, and cooldown (seconds)
+    const ORGANIZER_LABEL = "Verified QR Link";
+    const MAIN_HOME_URL = "https://example.com";
+    const COOLDOWN_SECONDS = 30;
+    const REDIRECT_TIMEOUT_MS = 1500;
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
     const params = new URLSearchParams(window.location.search);
     const qrId = (params.get("id") || "").trim();
+
+    // UI Elements
+    const scannerBox = document.getElementById("scanner-box");
+    const laserLine = document.getElementById("laser-line");
+    const iconQr = document.getElementById("icon-qr");
+    const iconPaused = document.getElementById("icon-paused");
+    const iconError = document.getElementById("icon-error");
+    const statusTitle = document.getElementById("status-title");
+    const statusSubtitle = document.getElementById("status-subtitle");
+    const progressTrack = document.getElementById("progress-track");
+    const actionBtn = document.getElementById("action-btn");
+    const brandLabel = document.getElementById("brand-label");
+
+    if (brandLabel) brandLabel.textContent = ORGANIZER_LABEL;
 
     function isSafeUrl(url) {
       try {
@@ -50,36 +264,221 @@
       }
     }
 
-    async function trackAndRedirect() {
-      let targetUrl = FALLBACK_URL;
+    function getDisplayHost(url) {
+      try {
+        return new URL(url).hostname.replace(/^www\./, "");
+      } catch {
+        return url;
+      }
+    }
 
-      // Safety fallback: redirect after 1.2s even if network is slow or blocked
-      const fallbackTimer = setTimeout(() => {
-        window.location.replace(targetUrl);
-      }, 1200);
+    // Escape helper for dynamic hostnames
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    // Show dedicated Paused or Not Found status card
+    function showStatusScreen(type, title, message, buttonText, buttonUrl) {
+      document.title = title;
+      laserLine.classList.add("hidden");
+      progressTrack.classList.add("hidden");
+      iconQr.classList.add("hidden");
+
+      scannerBox.classList.remove("paused", "not-found");
+      if (type === "paused") {
+        scannerBox.classList.add("paused");
+        iconPaused.classList.remove("hidden");
+      } else {
+        scannerBox.classList.add("not-found");
+        iconError.classList.remove("hidden");
+      }
+
+      statusTitle.textContent = title;
+      statusSubtitle.textContent = message;
+
+      if (buttonText && isSafeUrl(buttonUrl)) {
+        actionBtn.textContent = buttonText;
+        actionBtn.href = buttonUrl;
+        actionBtn.classList.remove("hidden", "secondary");
+        actionBtn.classList.add("secondary");
+      }
+    }
+
+    // Check 30-second refresh/double-scan cooldown in sessionStorage
+    function isOnCooldown(id) {
+      try {
+        const key = `qr_scan_ts_${id}`;
+        const lastTs = Number(sessionStorage.getItem(key) || 0);
+        return Date.now() - lastTs < COOLDOWN_SECONDS * 1000;
+      } catch {
+        return false;
+      }
+    }
+
+    function markScanned(id) {
+      try {
+        sessionStorage.setItem(`qr_scan_ts_${id}`, String(Date.now()));
+      } catch {
+        // Ignore if sessionStorage is disabled in private mode
+      }
+    }
+
+    // Identify mobile brand (Apple, Samsung, Huawei, Honor, Xiaomi, OPPO, Vivo, Realme, OnePlus, Google Pixel, etc.)
+    function classifyBrandString(raw) {
+      const s = (raw || "").toLowerCase();
+      if (!s) return "";
+
+      if (/iphone|ipad|ipod/.test(s)) return "Apple";
+      if (/samsung|sm-[a-z0-9]+|gt-[a-z0-9]+|sch-[a-z0-9]+|samsungbrowser/.test(s)) return "Samsung";
+      if (/huawei|harmonyos|hmscore|\b(vog|ele|ana|noh|els|lya|mar|clt|jny)-[a-z0-9]+/.test(s)) return "Huawei";
+      if (/\bhonor\b/.test(s)) return "Honor";
+      if (/xiaomi|redmi|poco|miuibrowser|\bmi\s?[0-9]+|\b(m20|m21|220|230|240)[0-9a-z]+/.test(s)) return "Xiaomi";
+      if (/\boppo\b|heytapbrowser|\bcph[0-9]{4}/.test(s)) return "OPPO";
+      if (/\bvivo\b|vivobrowser|\bv2[0-9]{3}/.test(s)) return "Vivo";
+      if (/realme|\brmx[0-9]{4}/.test(s)) return "Realme";
+      if (/oneplus|\b(ne22|le21|kb20|gm19|in20)[0-9a-z]*/.test(s)) return "OnePlus";
+      if (/\bpixel\s?[0-9a-z]*/.test(s)) return "Google Pixel";
+      if (/motorola|\bmoto\s/.test(s)) return "Motorola";
+      if (/asus|rog phone|zenfone/.test(s)) return "ASUS";
+      if (/sony|xperia/.test(s)) return "Sony";
+      if (/nothing|a063|a065|a142/.test(s)) return "Nothing";
+
+      return "";
+    }
+
+    async function detectDeviceBrand() {
+      const ua = navigator.userAgent || "";
+
+      // 1. Check iPadOS requesting desktop site (reports Macintosh + touch points)
+      if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) {
+        return "Apple";
+      }
+
+      // 2. Check standard User-Agent string first
+      const uaBrand = classifyBrandString(ua);
+      if (uaBrand) return uaBrand;
+
+      // 3. Query Chromium High-Entropy Client Hints (bypasses Android UA model freeze)
+      if (navigator.userAgentData && typeof navigator.userAgentData.getHighEntropyValues === "function") {
+        try {
+          const hints = await Promise.race([
+            navigator.userAgentData.getHighEntropyValues(["model"]),
+            new Promise((resolve) => setTimeout(() => resolve({}), 150))
+          ]);
+          const hintBrand = classifyBrandString(hints.model);
+          if (hintBrand) return hintBrand;
+        } catch {
+          // Fall through if blocked
+        }
+      }
+
+      // 4. Fallback to generic Mobile vs Desktop
+      const isMobile = /Android|webOS|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i.test(ua) ||
+                       Boolean(navigator.userAgentData?.mobile);
+      return isMobile ? "Other Mobile" : "Desktop";
+    }
+
+    async function trackAndRedirect() {
+      if (!qrId) {
+        showStatusScreen(
+          "not-found",
+          "QR Code Not Found",
+          "No QR identifier was included in this link.",
+          "Visit Main Page",
+          MAIN_HOME_URL
+        );
+        return;
+      }
+
+      let targetUrl = "";
+      let fallbackTimer = null;
 
       try {
-        if (qrId) {
-          const linkSnap = await getDoc(doc(db, "qr_links", qrId));
+        const linkSnap = await getDoc(doc(db, "qr_links", qrId));
 
-          if (linkSnap.exists()) {
-            const candidate = linkSnap.data().url;
-            if (isSafeUrl(candidate)) {
-              targetUrl = candidate;
-            }
-
-            // Increment the scan counter for valid QR IDs
-            await setDoc(doc(db, "qr_scans", qrId), {
-              count: increment(1),
-              lastScanned: serverTimestamp()
-            }, { merge: true });
-          }
+        if (!linkSnap.exists()) {
+          showStatusScreen(
+            "not-found",
+            "QR Code Not Found",
+            `The QR code "${qrId}" does not exist or may have been removed.`,
+            "Visit Main Page",
+            MAIN_HOME_URL
+          );
+          return;
         }
-      } catch (err) {
-        console.error("Redirect/tracking error:", err);
-      } finally {
+
+        const data = linkSnap.data();
+
+        // Handle Paused status from Dashboard
+        if (data.active === false) {
+          showStatusScreen(
+            "paused",
+            "Link Currently Paused",
+            "This QR code has been temporarily paused by the organizer.",
+            "Visit Main Page",
+            MAIN_HOME_URL
+          );
+          return;
+        }
+
+        if (!isSafeUrl(data.url)) {
+          showStatusScreen(
+            "not-found",
+            "Invalid Destination",
+            "This QR code does not have a valid destination URL configured.",
+            "Visit Main Page",
+            MAIN_HOME_URL
+          );
+          return;
+        }
+
+        targetUrl = data.url;
+        const cleanHost = getDisplayHost(targetUrl);
+
+        // Update card UI with destination domain + manual button for in-app browsers
+        statusTitle.textContent = "Redirecting...";
+        statusSubtitle.innerHTML = `Taking you to <span class="domain-pill">${escapeHtml(cleanHost)}</span>`;
+        actionBtn.textContent = "Tap here if not redirected";
+        actionBtn.href = targetUrl;
+        actionBtn.classList.remove("hidden", "secondary");
+
+        // Safety fallback timer so slow networks still redirect promptly
+        fallbackTimer = setTimeout(() => {
+          window.location.replace(targetUrl);
+        }, REDIRECT_TIMEOUT_MS);
+
+        // Log scan + mobile brand unless within 30s refresh cooldown
+        if (!isOnCooldown(qrId)) {
+          const brand = await detectDeviceBrand();
+          await setDoc(doc(db, "qr_scans", qrId), {
+            count: increment(1),
+            lastScanned: serverTimestamp(),
+            brands: {
+              [brand]: increment(1)
+            }
+          }, { merge: true });
+          markScanned(qrId);
+        }
+
         clearTimeout(fallbackTimer);
         window.location.replace(targetUrl);
+      } catch (err) {
+        console.error("Redirect/tracking error:", err);
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+
+        if (targetUrl) {
+          window.location.replace(targetUrl);
+        } else {
+          showStatusScreen(
+            "not-found",
+            "Connection Issue",
+            "Unable to verify this QR code right now. Please check your connection and try again.",
+            "Try Again",
+            window.location.href
+          );
+        }
       }
     }
 
@@ -87,6 +486,50 @@
   </script>
 </head>
 <body>
-  <p>Redirecting...</p>
+
+  <main class="card">
+    <div id="scanner-box" class="scanner-box">
+      <div id="laser-line" class="laser-line"></div>
+
+      <!-- Default QR Icon -->
+      <svg id="icon-qr" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+        <path d="M14 14h3v3h-3zm4 0h3v7h-3zm-4 4h3v3h-3z"></path>
+      </svg>
+
+      <!-- Paused Icon -->
+      <svg id="icon-paused" class="hidden" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="12" cy="12" r="9"></circle>
+        <line x1="10" y1="9" x2="10" y2="15"></line>
+        <line x1="14" y1="9" x2="14" y2="15"></line>
+      </svg>
+
+      <!-- Not Found / Error Icon -->
+      <svg id="icon-error" class="hidden" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="12" cy="12" r="9"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <circle cx="12" cy="16" r="0.8" fill="currentColor"></circle>
+      </svg>
+    </div>
+
+    <h1 id="status-title">Verifying QR Link...</h1>
+    <p id="status-subtitle" class="subtitle">Preparing your destination</p>
+
+    <div id="progress-track" class="progress-track">
+      <div class="progress-fill"></div>
+    </div>
+
+    <a id="action-btn" href="#" class="action-btn hidden">Tap here if not redirected</a>
+  </main>
+
+  <div class="brand-footer">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+    </svg>
+    <span id="brand-label">Verified QR Link</span>
+  </div>
+
 </body>
 </html>
